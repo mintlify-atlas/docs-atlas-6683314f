@@ -1,0 +1,186 @@
+---
+title: "Mirror and Leech: Download and Upload Files with MLTB"
+description: "Mirror uploads files to cloud storage while leech uploads directly to Telegram. Both modes share the same engines, sources, and task flags."
+---
+
+MLTB distinguishes between two transfer modes: **mirror** downloads a file and uploads it to a cloud destination such as Google Drive or an rclone-supported provider, while **leech** downloads a file and uploads the result directly to Telegram. Both modes share the same download engine and support the same set of input sources and task flags.
+
+## Download sources
+
+<CardGroup cols={2}>
+  <Card title="Direct links" icon="link">
+    HTTP/HTTPS direct download URLs, including many hosting sites via the built-in direct link generator (mediafire, pixeldrain, gofile, 1fichier, terabox, and more).
+  </Card>
+  <Card title="Torrents & magnets" icon="magnet">
+    `.torrent` files, magnet links, and NZB files handled by qBittorrent, Aria2c, or SABnzbd.
+  </Card>
+  <Card title="Google Drive" icon="google-drive">
+    Google Drive file and folder links or bare Drive IDs downloaded using the Google API or rclone.
+  </Card>
+  <Card title="Telegram files" icon="telegram">
+    Files attached to Telegram messages, including restricted messages from private or public chats via Telegram links.
+  </Card>
+  <Card title="yt-dlp sites" icon="video">
+    YouTube, streaming platforms, and the thousands of other sites supported by yt-dlp.
+  </Card>
+  <Card title="gallery-dl sites" icon="image">
+    Image boards, galleries, and social media sites supported by gallery-dl.
+  </Card>
+  <Card title="JDownloader" icon="cloud-arrow-down">
+    Sites handled by JDownloader via its remote API, including DLC file support.
+  </Card>
+  <Card title="Rclone paths" icon="cloud">
+    Any path on a configured rclone remote — download, upload, or server-side clone.
+  </Card>
+</CardGroup>
+
+## Commands
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `/mirror` | `/m` | Mirror using Aria2c or direct download |
+| `/qbmirror` | `/qm` | Mirror torrent using qBittorrent |
+| `/jdmirror` | `/jm` | Mirror using JDownloader |
+| `/nzbmirror` | `/nm` | Mirror NZB using SABnzbd |
+| `/leech` | `/l` | Leech (upload to Telegram) |
+| `/qbleech` | `/ql` | Leech torrent using qBittorrent |
+| `/jdleech` | `/jl` | Leech using JDownloader |
+| `/nzbleech` | `/nl` | Leech NZB using SABnzbd |
+
+You can also reply to a Telegram message containing a link or file to start a task without typing the URL.
+
+## Task flags
+
+All mirror and leech commands accept these flags. Flags can be combined in a single command.
+
+<AccordionGroup>
+  <Accordion title="Upload destination flags">
+    | Flag | Type | Description |
+    |------|------|-------------|
+    | `-up` | `string` | Upload destination: `gd`, `rc`, `rcl`, a specific `remote:path`, or a Telegram chat ID/username. For Telegram leech use `b:id` (bot session), `u:id` (user session), `h:id` (hybrid). Prefix rclone paths with `mrcc:` to use per-user config. |
+    | `-rcf` | `string` | Rclone flags for this task in `--key:value\|--key` format. |
+    | `-doc` | `bool` | Upload to Telegram as document instead of media. |
+    | `-med` | `bool` | Upload to Telegram as media instead of document. |
+    | `-bt` | `bool` | Force transfer using the bot session. |
+    | `-ut` | `bool` | Force transfer using the user session. |
+    | `-hl` | `bool` | Use hybrid leech — upload with bot and user sessions based on file size. |
+  </Accordion>
+
+  <Accordion title="File and folder flags">
+    | Flag | Type | Description |
+    |------|------|-------------|
+    | `-n` | `string` | Custom name for the downloaded file or folder. For URLs other than torrents, you must include the file extension. |
+    | `-z` | `bool/string` | Zip the download before upload. Pass a value to set a password: `-z mypassword`. |
+    | `-e` | `bool/string` | Extract archives after download. Pass a value for password-protected archives. |
+    | `-j` | `bool` | Join split files (split by the Linux `split` package) before upload. |
+    | `-m` | `string` | Folder name. Combine multi-link downloads into the same directory. |
+    | `-ns` | `string` | Name substitution pattern to rename files before upload. |
+    | `-t` | `string` | Custom thumbnail file ID for leech uploads. |
+    | `-tl` | `string` | Thumbnail layout (e.g., `2x2`, `3x3`) for multi-part leech uploads. |
+    | `-sp` | `int` | Split size in bytes for leech uploads, overriding the global setting. |
+  </Accordion>
+
+  <Accordion title="Queue and force start flags">
+    | Flag | Type | Description |
+    |------|------|-------------|
+    | `-f` | `bool` | Force start: bypass the queue for both download and upload. |
+    | `-fd` | `bool` | Force start download only, bypassing the download queue. |
+    | `-fu` | `bool` | Force start upload only, bypassing the upload queue. |
+    | `-i` | `int` | Number of links to process in a multi-link command. |
+  </Accordion>
+
+  <Accordion title="Torrent/seeding flags">
+    | Flag | Type | Description |
+    |------|------|-------------|
+    | `-d` | `bool/string` | Seed after download. Pass `ratio:time` to set seeding limits, e.g., `-d 2.0:60` (ratio 2.0, 60 minutes). Using `-d` alone applies global seeding settings. |
+    | `-s` | `bool` | Open the file selector before download starts (requires `BASE_URL`). |
+  </Accordion>
+
+  <Accordion title="Authentication flags">
+    | Flag | Type | Description |
+    |------|------|-------------|
+    | `-au` | `string` | Username for direct link authentication (Aria2c). |
+    | `-ap` | `string` | Password for direct link authentication (Aria2c). Can be used alone without a username. |
+    | `-h` | `string` | Custom HTTP headers separated by `\|`. |
+  </Accordion>
+
+  <Accordion title="Media processing flags">
+    | Flag | Type | Description |
+    |------|------|-------------|
+    | `-sv` | `bool` | Generate a sample video after download. |
+    | `-ss` | `bool` | Generate screenshots after download. |
+    | `-ca` | `string` | Convert audio to the specified format after download. |
+    | `-cv` | `string` | Convert video to the specified format after download. |
+    | `-ff` | `set` | FFmpeg command key(s) to execute after download. Defined in `FFMPEG_CMDS` config. |
+  </Accordion>
+
+  <Accordion title="Bulk download flags">
+    | Flag | Type | Description |
+    |------|------|-------------|
+    | `-b` | `bool/string` | Bulk download. Reply to a `.txt` file or a text message with links (one per line). Pass `start:end` to download a specific range, e.g., `-b 2:5`. |
+  </Accordion>
+</AccordionGroup>
+
+## Multi-link downloads
+
+You can pass multiple links in a single command using the `-i` flag:
+
+```text
+/mirror link1 -i 3
+```
+
+This starts a chain of 3 tasks. Send the command once, and the bot will prompt for the next link automatically. Use `-m foldername` to merge all downloads into the same directory before upload.
+
+## Bulk download from a text file
+
+Reply to a Telegram `.txt` file (or a plain text message with one link per line) with a mirror/leech command and the `-b` flag:
+
+```text
+/mirror -b
+```
+
+To process only a subset of lines, pass a range:
+
+```text
+/mirror -b 3:7
+```
+
+## Queue system
+
+MLTB has a queue system controlled by three config variables:
+
+- `QUEUE_ALL` — maximum number of simultaneous download + upload tasks combined
+- `QUEUE_DOWNLOAD` — maximum number of simultaneous downloads
+- `QUEUE_UPLOAD` — maximum number of simultaneous uploads
+
+Tasks that exceed the limit are queued automatically. Use `/status` to monitor the queue. Use `-f`, `-fd`, or `-fu` flags to bypass the queue for a specific task.
+
+## Zip and unzip across multiple links
+
+When combining multi-link downloads with `-m` into the same folder, you can add `-z` to zip all files together or `-e` to extract archives in the same directory. This is especially useful for leeching split archive parts (e.g., `.zip.001`, `.zip.002`).
+
+```text
+/leech link1 -i 3 -m parts -e
+```
+
+## Sample video and screenshots
+
+Add `-sv` to generate a short sample video clip or `-ss` to generate screenshots from a downloaded video. Both options run after the download completes and before the upload begins.
+
+## Status tracking
+
+Use `/status` to view active and queued tasks. The status message shows:
+
+- Current phase: Download / Upload / Extract / Archive / Seed / Clone
+- Progress percentage and transfer speed
+- ETA and file size
+
+Use the **Next** / **Previous** buttons to page through tasks when many are running simultaneously.
+
+<Tip>
+  Set `STATUS_UPDATE_INTERVAL` to at least `10` seconds and `STATUS_LIMIT` to `4` tasks to avoid Telegram rate limits on status message edits.
+</Tip>
+
+<Note>
+  The `/forcestart` command (alias `/fs`) can start a queued task immediately without removing it from the queue permanently.
+</Note>

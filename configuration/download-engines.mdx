@@ -1,0 +1,191 @@
+---
+title: "Download Engines: qBittorrent, Aria2c, JDownloader, SABnzbd"
+description: "Configure qBittorrent, Aria2c, JDownloader, Sabnzbd/NZB servers, the queue system, and torrent search API plugins for the Mirror-Leech Bot."
+---
+
+The bot integrates multiple download engines, each requiring its own set of configuration variables. qBittorrent and Aria2c handle torrent downloads, JDownloader processes direct links and DLC files, and Sabnzbd manages Usenet NZB downloads. A global queue system controls concurrency across all engines. This page documents every variable for each engine.
+
+## qBittorrent and Aria2c
+
+<ParamField path="TORRENT_TIMEOUT" type="integer" default="0">
+  Timeout in seconds before a stalled or dead torrent is automatically cancelled in qBittorrent or Aria2c. A value of `0` means no timeout — torrents will wait indefinitely.
+
+  ```python
+  TORRENT_TIMEOUT = 1800  # cancel after 30 minutes with no progress
+  ```
+</ParamField>
+
+<ParamField path="BASE_URL" type="string" default='""'>
+  Public HTTP URL of the server running the bot, used to serve the web-based file selector for torrents and NZB jobs. Must use `http://` (not `https://`). Include the port if it differs from `80`.
+
+  ```python
+  BASE_URL = "http://203.0.113.1"
+  # or with non-standard port
+  BASE_URL = "http://203.0.113.1:8090"
+  ```
+
+  <Note>
+    This is required to enable file selection before and during torrent downloads. The qBittorrent web UI is accessible on port `8090` (username: `mltb`, password: `mltbmltb`).
+  </Note>
+</ParamField>
+
+<ParamField path="BASE_URL_PORT" type="integer" default="0">
+  The port the internal web server listens on. Defaults to `80` when set to `0`. Set this to match the port in `BASE_URL` if you use a non-standard port.
+</ParamField>
+
+<ParamField path="WEB_PINCODE" type="boolean" default="False">
+  When `True`, the bot prompts for a pincode before showing the torrent file selector in the browser. Adds a layer of access control to the web selection interface.
+</ParamField>
+
+<Note>
+  If you encounter RAM issues with qBittorrent, tune these settings in `qbittorrent.conf` or via the `bsetting` command: lower `MaxConnections`, reduce `AsyncIOThreadsCount`, cap `DiskWriteCacheSize` at `32` MB, and reduce `MemoryWorkingSetLimit`.
+</Note>
+
+## JDownloader
+
+<ParamField path="JD_EMAIL" type="string" default='""'>
+  Email address for your [MyJDownloader](https://my.jdownloader.org/) account. JDownloader uses this to link the bot's JDownloader instance to your account for remote management.
+</ParamField>
+
+<ParamField path="JD_PASS" type="string" default='""'>
+  Password for your MyJDownloader account.
+
+  <Tip>
+    You can copy your local JDownloader configuration to the bot by zipping the `cfg` folder as `cfg.zip` and placing it in the repository root before deployment.
+  </Tip>
+</ParamField>
+
+## Sabnzbd and Usenet servers
+
+<ParamField path="USENET_SERVERS" type="array" default='[{"name": "main", "host": "", "port": 563, ...}]'>
+  A list of Usenet server configuration dicts passed to Sabnzbd. You can add as many servers as needed. Servers can also be managed at runtime via the Sabnzbd settings button in the bot.
+
+  The Sabnzbd web interface is accessible on port `8070` at `http://ip:8070/sabnzbd/` (username: `mltb`, password: `mltbmltb`).
+
+  ```python
+  USENET_SERVERS = [
+      {
+          "name": "main",
+          "host": "news.provider.com",
+          "port": 563,
+          "timeout": 60,
+          "username": "your_user",
+          "password": "your_pass",
+          "connections": 8,
+          "ssl": 1,
+          "ssl_verify": 2,
+          "ssl_ciphers": "",
+          "enable": 1,
+          "required": 0,
+          "optional": 0,
+          "retention": 0,
+          "send_group": 0,
+          "priority": 0,
+      }
+  ]
+  ```
+
+  | Field | Type | Description |
+  |-------|------|-------------|
+  | `name` | string | Identifier for this server entry |
+  | `host` | string | Hostname or IP of the Usenet server |
+  | `port` | integer | Port number (commonly `563` for SSL, `119` for plain) |
+  | `timeout` | integer | Connection timeout in seconds |
+  | `username` | string | Usenet account username |
+  | `password` | string | Usenet account password |
+  | `connections` | integer | Number of simultaneous connections |
+  | `ssl` | integer | `1` to enable SSL, `0` to disable |
+  | `ssl_verify` | integer | SSL certificate verification level (`0`=none, `1`=hostname, `2`=full) |
+  | `ssl_ciphers` | string | Custom SSL cipher string (leave empty for defaults) |
+  | `enable` | integer | `1` to enable this server, `0` to disable |
+  | `required` | integer | `1` if this server must succeed for the download to proceed |
+  | `optional` | integer | `1` marks the server as optional fallback |
+  | `retention` | integer | Maximum article age in days (`0` = unlimited) |
+  | `send_group` | integer | `1` to send the newsgroup name with each request |
+  | `priority` | integer | Server priority order (lower = higher priority) |
+
+  See the [Sabnzbd server documentation](https://sabnzbd.org/wiki/configuration/4.2/servers) for full details.
+</ParamField>
+
+## NZB search (NZBHydra2)
+
+<ParamField path="HYDRA_IP" type="string" default='""'>
+  IP address or hostname of your [NZBHydra2](https://github.com/theotherp/nzbhydra2) instance. Used by the `/nzbsearch` command to search for NZB files across configured indexers.
+
+  ```python
+  HYDRA_IP = "http://127.0.0.1:5076"
+  ```
+</ParamField>
+
+<ParamField path="HYDRA_API_KEY" type="string" default='""'>
+  API key from your NZBHydra2 instance. Find it under **Config → Main → API key** in the NZBHydra2 web interface.
+</ParamField>
+
+## Queue system
+
+The queue system limits how many tasks run concurrently across all download engines. Tasks that exceed the limits are held in a queue and started automatically when a slot opens.
+
+<ParamField path="QUEUE_ALL" type="integer" default="0">
+  Total number of simultaneous active tasks (downloads + uploads combined). A value of `0` means no limit. When set, it must be greater than or equal to the larger of `QUEUE_DOWNLOAD` and `QUEUE_UPLOAD`, and less than or equal to their sum.
+
+  ```python
+  # Allow up to 8 total tasks, with separate limits below
+  QUEUE_ALL = 8
+  ```
+</ParamField>
+
+<ParamField path="QUEUE_DOWNLOAD" type="integer" default="0">
+  Maximum number of simultaneous downloading tasks. A value of `0` means no limit.
+</ParamField>
+
+<ParamField path="QUEUE_UPLOAD" type="integer" default="0">
+  Maximum number of simultaneous uploading tasks. A value of `0` means no limit.
+</ParamField>
+
+<Note>
+  If you set `QUEUE_DOWNLOAD = 5` and `QUEUE_UPLOAD = 5`, then `QUEUE_ALL` must be between `5` and `10` (inclusive). Setting `QUEUE_ALL = 4` in this case would be invalid.
+</Note>
+
+## Torrent search
+
+<ParamField path="SEARCH_API_LINK" type="string" default='""'>
+  URL of a deployed [Torrent-Api-py](https://github.com/Ryuk-me/Torrent-Api-py) instance. Enables the `/search` command to search for torrents across multiple sites via a REST API.
+
+  Supported sites include: 1337x, Piratebay, Nyaasi, Torlock, Torrent Galaxy, Zooqle, Kickass, Bitsearch, MagnetDL, Libgen, YTS, Limetorrent, TorrentFunk, Glodls, TorrentProject, and YourBittorrent.
+
+  ```python
+  SEARCH_API_LINK = "https://your-torrent-api-instance.example.com"
+  ```
+</ParamField>
+
+<ParamField path="SEARCH_LIMIT" type="integer" default="0">
+  Maximum number of results returned per site by the search API. A value of `0` uses the API's default limit for each site. This limit applies per site, not as a total across all sites.
+</ParamField>
+
+<ParamField path="SEARCH_PLUGINS" type="array">
+  A list of URLs pointing to qBittorrent search plugin Python files (GitHub raw content links). These plugins power the qBittorrent-based torrent search. The default list includes plugins for common sites.
+
+  ```python
+  SEARCH_PLUGINS = [
+      "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/piratebay.py",
+      "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/limetorrents.py",
+      "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/torlock.py",
+      "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/torrentscsv.py",
+      "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/eztv.py",
+      "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/torrentproject.py",
+      "https://raw.githubusercontent.com/MaurizioRicci/qBittorrent_search_engines/master/kickass_torrent.py",
+      "https://raw.githubusercontent.com/MaurizioRicci/qBittorrent_search_engines/master/yts_am.py",
+      "https://raw.githubusercontent.com/MadeOfMagicAndWires/qBit-plugins/master/engines/linuxtracker.py",
+      "https://raw.githubusercontent.com/MadeOfMagicAndWires/qBit-plugins/master/engines/nyaasi.py",
+      "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/ettv.py",
+      "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/glotorrents.py",
+      "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/thepiratebay.py",
+      "https://raw.githubusercontent.com/v1k45/1337x-qBittorrent-search-plugin/master/leetx.py",
+      "https://raw.githubusercontent.com/nindogo/qbtSearchScripts/master/magnetdl.py",
+      "https://raw.githubusercontent.com/msagca/qbittorrent_plugins/main/uniondht.py",
+      "https://raw.githubusercontent.com/khensolomon/leyts/master/yts.py",
+  ]
+  ```
+
+  Add or remove entries to control which sites are available for plugin-based search. See the [qBittorrent Search Plugins repository](https://github.com/qbittorrent/search-plugins) for the official plugin list.
+</ParamField>

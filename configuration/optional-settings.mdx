@@ -1,0 +1,276 @@
+---
+title: "Optional Settings: Proxy, Database, Access Control, and More"
+description: "Tune bot behavior with proxy, database, access control, status display, extension filters, media tools, and filename substitution options."
+---
+
+Once the four required variables are set, these optional variables let you shape how the bot behaves: who can use it, where it stores state, how statuses are displayed, which file types are processed, and how filenames are transformed before upload. All of these have sensible defaults and can be left empty or unchanged for a minimal deployment.
+
+<AccordionGroup>
+
+<Accordion title="Network and session">
+
+<ParamField path="TG_PROXY" type="object" default="{}">
+  A proxy configuration dict for the bot's Telegram connection. Supports SOCKS5, SOCKS4, and HTTP proxies. The `username` and `password` keys are optional when the proxy requires no authentication.
+
+  ```python
+  TG_PROXY = {
+      "scheme": "socks5",
+      "hostname": "11.22.33.44",
+      "port": 1234,
+      "username": "user",
+      "password": "pass"
+  }
+  ```
+</ParamField>
+
+<ParamField path="USER_SESSION_STRING" type="string" default='""'>
+  A Pyrogram session string for a Telegram premium user account. When set, the bot uses this account to download from restricted chats and to upload files larger than the bot's 2 GB limit (premium accounts support up to 4 GB splits).
+
+  Generate the session string after mounting the repo folder:
+
+  ```bash
+  python3 generate_string_session.py
+  ```
+
+  <Warning>
+    The bot cannot use this session for private messages. It must operate inside a supergroup.
+  </Warning>
+</ParamField>
+
+</Accordion>
+
+<Accordion title="Database">
+
+<ParamField path="DATABASE_URL" type="string" default='""'>
+  MongoDB connection string. When set, the bot persists settings, user preferences, thumbnails, RSS feeds, and incomplete task messages across restarts.
+
+  Format: `mongodb+srv://<user>:<password>@cluster.mongodb.net/`
+
+  <Tip>
+    To set up a free cluster, sign up at [mongodb.com](https://mongodb.com), create a shared cluster, allow access from anywhere, create a user, and copy the connection string replacing `<password>` with your user password.
+  </Tip>
+</ParamField>
+
+<ParamField path="DATABASE_NAME" type="string" default='"mltb"'>
+  The name of the MongoDB database to use. Defaults to `mltb`. Change this if you are running multiple bot instances sharing the same MongoDB cluster.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="Access control">
+
+<ParamField path="AUTHORIZED_CHATS" type="string" default='""'>
+  Space-separated list of user IDs and chat IDs that are allowed to use the bot. To restrict access to a specific topic within a supergroup, use the format `chat_id|thread_id`.
+
+  ```python
+  # Examples
+  AUTHORIZED_CHATS = "-100123456789 987654321 -100123456789|10 -100123456789|10|12"
+  ```
+</ParamField>
+
+<ParamField path="SUDO_USERS" type="string" default='""'>
+  Space-separated list of numeric user IDs granted sudo-level permissions. Sudo users can perform privileged operations such as restarting the bot, managing RSS feeds for all users, and using admin commands.
+
+  ```python
+  SUDO_USERS = "111111111 222222222"
+  ```
+</ParamField>
+
+<ParamField path="CMD_SUFFIX" type="string" default='""'>
+  A string or integer appended to all bot commands. Useful when running multiple bot instances in the same chat to avoid command conflicts.
+
+  ```python
+  CMD_SUFFIX = "2"
+  # Commands become /mirror2, /leech2, etc.
+  ```
+</ParamField>
+
+</Accordion>
+
+<Accordion title="Upload paths and defaults">
+
+<ParamField path="UPLOAD_PATHS" type="object" default="{}">
+  A dict of named upload destinations. Users and tasks can reference these names instead of typing full paths. Values can be rclone paths, Google Drive folder IDs, Telegram chat IDs, or user rclone paths prefixed with `mrcc:`.
+
+  ```python
+  UPLOAD_PATHS = {
+      "my-drive": "remote:MyFolder",
+      "team-drive": "0ABCDef1234ghi",
+      "tg-channel": "-100123456789",
+      "user-remote": "mrcc:remote:",
+      "tg-user": "b: @username"
+  }
+  ```
+</ParamField>
+
+<ParamField path="DEFAULT_UPLOAD" type="string" default='"rc"'>
+  Selects the default upload backend for mirror tasks. Set to `rc` to upload via rclone (requires `RCLONE_PATH`) or `gd` to upload via google-api-python-client (requires `GDRIVE_ID`).
+
+  See [Upload Settings](/configuration/upload-settings) for a full explanation of the upload decision logic.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="Status display">
+
+<ParamField path="STATUS_UPDATE_INTERVAL" type="integer" default="15">
+  How often, in seconds, the bot refreshes task progress messages. A value of at least `10` seconds is recommended to avoid hitting Telegram rate limits.
+</ParamField>
+
+<ParamField path="STATUS_LIMIT" type="integer" default="4">
+  Maximum number of tasks shown per status message page. The recommended value is `4`. Higher values can produce very long messages on active bots.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="Extension filters">
+
+<ParamField path="EXCLUDED_EXTENSIONS" type="string" default='""'>
+  Space-separated list of file extensions that the bot will skip during upload and clone operations.
+
+  ```python
+  EXCLUDED_EXTENSIONS = "txt nfo jpg png"
+  ```
+</ParamField>
+
+<ParamField path="INCLUDED_EXTENSIONS" type="string" default='""'>
+  Space-separated list of file extensions that are the _only_ types uploaded or cloned. When this is set, `EXCLUDED_EXTENSIONS` is ignored entirely.
+
+  ```python
+  INCLUDED_EXTENSIONS = "mkv mp4 mp3"
+  ```
+</ParamField>
+
+</Accordion>
+
+<Accordion title="Notifications and external APIs">
+
+<ParamField path="INCOMPLETE_TASK_NOTIFIER" type="boolean" default="False">
+  When `True`, the bot re-sends notifications for tasks that were interrupted by a restart. Requires both `DATABASE_URL` and a supergroup context.
+</ParamField>
+
+<ParamField path="FILELION_API" type="string" default='""'>
+  API key for resolving Filelion (vidhide.com) direct links. Obtain it from your [Filelion account page](https://vidhide.com/?op=my_account).
+</ParamField>
+
+<ParamField path="STREAMWISH_API" type="string" default='""'>
+  API key for resolving Streamwish direct links. Obtain it from your [Streamwish account page](https://streamwish.com/?op=my_account).
+</ParamField>
+
+</Accordion>
+
+<Accordion title="yt-dlp and gallery-dl options">
+
+<ParamField path="YT_DLP_OPTIONS" type="object" default='""'>
+  A dict of yt-dlp options passed directly to the `YoutubeDL` constructor. Any option accepted by the yt-dlp Python API can be included here.
+
+  ```python
+  YT_DLP_OPTIONS = {
+      "format": "bv*+mergeall[vcodec=none]",
+      "nocheckcertificate": True,
+      "playliststart": 10,
+      "fragment_retries": float("inf"),
+      "matchtitle": "S13",
+      "writesubtitles": True,
+      "live_from_start": True,
+      "postprocessor_args": {"ffmpeg": ["-threads", "4"]},
+      "wait_for_video": (5, 100),
+      "download_ranges": [{"start_time": 0, "end_time": 10}]
+  }
+  ```
+
+  See the full list of options in the [yt-dlp source](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/YoutubeDL.py#L184).
+</ParamField>
+
+<ParamField path="GALLERY_DL_OPTIONS" type="object" default='""'>
+  A dict of gallery-dl options applied globally to all gallery-dl downloads. Supports per-user and per-task overrides in addition to this global default.
+
+  ```python
+  GALLERY_DL_OPTIONS = {"key": "value", "key2": "value2"}
+  ```
+</ParamField>
+
+</Accordion>
+
+<Accordion title="Google Drive service accounts">
+
+<ParamField path="USE_SERVICE_ACCOUNTS" type="boolean" default="False">
+  When `True`, the bot uses Google Service Account JSON keys from the `accounts/` directory for Drive operations instead of `token.pickle`. This is primarily useful for uploading to Team Drives to avoid the 750 GB/day per-user upload limit.
+
+  <Note>
+    Each Service Account can upload approximately 750 GB per day. One GCP project supports up to 100 Service Accounts, allowing up to 75 TB/day of uploads.
+  </Note>
+</ParamField>
+
+</Accordion>
+
+<Accordion title="FFmpeg commands">
+
+<ParamField path="FFMPEG_CMDS" type="object" default='{"merge": ["-f concat -safe 0 -i mltb.txt -c copy mltb.mp4 -del"]}'>
+  A dict where each key is a command label and each value is a list of FFmpeg argument strings. These run automatically after a download completes when the user invokes a task with the `-ff <key>` flag.
+
+  **File reference conventions:**
+  - `mltb.<ext>` — matches only files with that extension (e.g., `mltb.mkv` for MKV only)
+  - `mltb.video` — matches all video files
+  - `mltb.audio` — matches all audio files
+  - `mltb` — matches all files, output extension is the same as input
+  - Adding `-del` at the end of a command string deletes the original file after the command completes
+
+  Do not include `ffmpeg` at the beginning of any command string.
+
+  ```python
+  FFMPEG_CMDS = {
+      "merge": [
+          "-f concat -safe 0 -i mltb.txt -c copy mltb.mp4 -del"
+      ],
+      "subtitle": [
+          "-i mltb.mkv -c copy -c:s srt mltb.mkv",
+          "-i mltb.video -c copy -c:s srt mltb"
+      ],
+      "convert": [
+          "-i mltb.m4a -c:a libmp3lame -q:a 2 mltb.mp3",
+          "-i mltb.audio -c:a libmp3lame -q:a 2 mltb.mp3"
+      ],
+      "extract": [
+          "-i mltb -map 0:a -c copy mltb.mka -map 0:s -c copy mltb.srt"
+      ],
+      "watermark": [
+          "-i mltb -i tg://openmessage?user_id=5272663208&message_id=322801 "
+          "-filter_complex 'overlay=W-w-10:H-h-10' -c:a copy mltb"
+      ]
+  }
+  ```
+
+  Invoke a specific command set during a task with `-ff subtitle` or `-ff convert`.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="Name substitution">
+
+<ParamField path="NAME_SUBSTITUTE" type="string" default='r""'>
+  A pipe-separated list of substitution rules applied to filenames before upload. Each rule is in the format `pattern/replacement` or `pattern/replacement/s` (case-sensitive flag). To remove a word, omit the replacement: `pattern/`.
+
+  **Rules:**
+  - Escape these characters with a backslash before using them in a pattern: `` \ ^ $ . | ? * + ( ) [ ] { } - ``
+  - Append `/s` for case-sensitive matching; omit for case-insensitive
+
+  ```python
+  # Examples
+  NAME_SUBSTITUTE = r"script/code/s | mirror/leech | tea/ /s | clone | cpu/ | \[mltb\]/mltb | \\text\\/text/s"
+  ```
+
+  | Rule | Effect |
+  |------|--------|
+  | `script/code/s` | Replaces `script` with `code` (case-sensitive) |
+  | `mirror/leech` | Replaces `mirror` with `leech` |
+  | `tea/ /s` | Replaces `tea` with a space (case-sensitive) |
+  | `clone` | Removes `clone` entirely |
+  | `cpu/` | Replaces `cpu` with a space |
+  | `\[mltb\]/mltb` | Replaces `[mltb]` with `mltb` |
+  | `\\text\\/text/s` | Replaces `\text\` with `text` (case-sensitive) |
+</ParamField>
+
+</Accordion>
+
+</AccordionGroup>

@@ -1,0 +1,207 @@
+---
+title: "Google Drive Integration: Upload, Clone, Count, and Search"
+description: "Upload mirrors to Google Drive or Team Drives, clone between drives, search across multiple configured drives, count contents, and delete files from Telegram."
+---
+
+MLTB includes a full Google Drive integration powered by the `google-api-python-client` library. You can upload mirrored files to any folder or Team Drive, clone files between drives without downloading them, search across multiple configured drives, count the contents of a folder, and delete files — all directly from Telegram commands.
+
+## Operations overview
+
+<CardGroup cols={2}>
+  <Card title="Upload" icon="cloud-arrow-up">
+    Mirror tasks automatically upload to the configured `GDRIVE_ID` folder or Team Drive. You can override the destination per task with the `-up` flag.
+  </Card>
+  <Card title="Clone" icon="copy">
+    Copy a Google Drive file or folder to your configured destination without downloading it locally. Use the `/clone` command.
+  </Card>
+  <Card title="Count" icon="calculator">
+    Get the name, size, MIME type, file count, and subfolder count for any Drive link. Use `/count`.
+  </Card>
+  <Card title="Delete" icon="trash">
+    Delete a file or folder from Google Drive by its link. Use `/del`.
+  </Card>
+  <Card title="Search" icon="magnifying-glass">
+    Search across multiple configured Drive folders or Team Drives. Use `/list`.
+  </Card>
+  <Card title="Index link" icon="link">
+    Attach an `INDEX_URL` so every uploaded file gets a direct browsable link alongside the Drive link.
+  </Card>
+</CardGroup>
+
+## Commands
+
+### `/clone`
+
+Clones a Google Drive file or folder (or an rclone path) to your configured upload destination without downloading anything locally.
+
+```text
+/clone <drive_link_or_id>
+/clone <drive_link> -up <destination> -n <new_name>
+```
+
+Supported flags for `/clone`:
+
+| Flag | Description |
+|------|-------------|
+| `-up` | Override the upload destination for this clone. |
+| `-rcf` | Rclone flags when cloning an rclone path. |
+| `-n` | Rename the cloned file or folder. |
+| `-b` | Bulk clone from a `.txt` file or multi-line message. |
+| `-i` | Number of links in a multi-clone sequence. |
+| `-sync` | Use rclone `sync` instead of `copy` when cloning rclone paths. |
+
+### `/count`
+
+Returns metadata for a Google Drive link: name, size, type, and (for folders) file and subfolder counts.
+
+```text
+/count <drive_link>
+```
+
+You can also reply to a message containing a Drive link with `/count`.
+
+### `/del`
+
+Deletes a Google Drive file or folder by its link.
+
+```text
+/del <drive_link>
+```
+
+<Warning>
+  Deletion is permanent. The bot will confirm success or report an error, but there is no undo.
+</Warning>
+
+### `/list`
+
+Searches for files and folders across all configured Drive destinations. After sending the command with a search term, a button menu lets you filter by type (files, folders, or both) and toggle recursive search.
+
+```text
+/list <search_term>
+```
+
+Results are compiled into a Telegraph page for easy browsing.
+
+## Authentication
+
+MLTB supports two authentication methods:
+
+<Tabs>
+  <Tab title="Service accounts">
+    Service accounts bypass user rate limits, which is the main reason to use them. Each service account can copy or upload approximately 750 GB per day, and a single Google Cloud project can have 100 service accounts — giving you up to 75 TB of daily transfer capacity.
+
+    **Setup steps:**
+
+    <Steps>
+      <Step title="Generate service accounts">
+        Run the included script to create service accounts in your Google Cloud project:
+
+        ```bash
+        python3 gen_sa_accounts.py --list-projects
+        python3 gen_sa_accounts.py --enable-services $PROJECTID
+        python3 gen_sa_accounts.py --create-sas $PROJECTID
+        python3 gen_sa_accounts.py --download-keys $PROJECTID
+        ```
+
+        This creates an `accounts/` folder containing the JSON key files.
+      </Step>
+      <Step title="Add accounts to your Team Drive">
+        Extract the service account emails and add them to your Team Drive as manager:
+
+        ```bash
+        # Linux: extract emails
+        grep -oPh '"client_email": "\K[^"]+' accounts/*.json > accounts/emails.txt
+        ```
+
+        Then add the emails from `emails.txt` to a Google Group and add that group to your Team Drive as manager.
+      </Step>
+      <Step title="Enable in config">
+        Set `USE_SERVICE_ACCOUNTS = True` in your config. The bot will rotate service accounts randomly per task.
+      </Step>
+    </Steps>
+
+    <Note>
+      Service accounts are only recommended for uploads to Team Drives, not personal drives.
+    </Note>
+  </Tab>
+  <Tab title="token.pickle">
+    Generate `token.pickle` by running the OAuth token script on a machine with a local browser:
+
+    ```bash
+    pip3 install google-api-python-client google-auth-httplib2 google-auth-oauthlib
+    python3 generate_drive_token.py
+    ```
+
+    Place the resulting `token.pickle` in the bot's root directory. If a service account fails to find a file, the bot falls back to `token.pickle` automatically for all Google Drive operations.
+
+    <Warning>
+      Publish your Google OAuth consent screen to prevent `token.pickle` from expiring every 7 days.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Team Drive support
+
+Set `IS_TEAM_DRIVE = True` and provide your Team Drive ID as `GDRIVE_ID` to upload all mirrored files to a Shared Drive. The bot uses the same Google API client and service accounts for Team Drive operations.
+
+## Index URL
+
+Set `INDEX_URL` to a deployed [Google Drive Index](https://gitlab.com/ParveenBhadooOfficial/Google-Drive-Index) worker URL. After every upload or clone, the bot appends a direct browsable link alongside the standard Drive share link.
+
+```text
+INDEX_URL = "https://your-worker.workers.dev/0:"
+```
+
+If you have multiple IDs configured in your worker, replace `0:` with the desired index (e.g., `1:`, `2:`).
+
+<Note>
+  Index link support is only compatible with the [Bhadoo Google Drive Index](https://gitlab.com/GoogleDriveIndex/Google-Drive-Index/-/blob/master/src/worker.js) worker format.
+</Note>
+
+## Stop duplicates
+
+Set `STOP_DUPLICATE = True` to have the bot check whether a file or folder with the same name already exists in the destination Drive before starting a download. If a match is found, the task is cancelled and the existing Drive link is returned.
+
+<Note>
+  Duplicate detection compares names only, not file hashes, so renamed copies of the same file will not be caught.
+</Note>
+
+## Search across multiple drives
+
+To search more than one Drive or Team Drive with `/list`, create a `list_drives.txt` file in the bot's working directory using this format:
+
+```text
+DriveName folderID_or_root IndexLink
+```
+
+Example:
+
+```text
+TD1 root https://worker1.workers.dev
+TD2 0AO1JDB1t3i5jUk9PVA https://worker2.workers.dev
+```
+
+Run `python3 driveid.py` in your terminal to generate this file interactively.
+
+## Custom upload destination
+
+You can override the upload destination at three levels:
+
+- **Global**: Set `GDRIVE_ID` in config.
+- **Per user**: Set a personal Google Drive ID in user settings (`/usetting`).
+- **Per task**: Use the `-up` flag with a Drive folder ID or the `gd` keyword.
+
+The bot also supports selecting the upload destination interactively using buttons when `DEFAULT_UPLOAD` is configured appropriately.
+
+## Drive link and path prefixes
+
+When providing Google Drive links or IDs as input to commands, you can use these prefixes to control which credentials are used:
+
+| Prefix | Meaning |
+|--------|---------|
+| `tp:link_or_id` | Force use of `token.pickle` even if `USE_SERVICE_ACCOUNTS = True` |
+| `sa:link_or_id` | Force use of a service account even if `USE_SERVICE_ACCOUNTS = False` |
+| `mtp:link_or_id` | Use the user's personal `token.pickle` uploaded via `/usetting` |
+| `mrcc:remote:path` | Use the user's personal `rclone.conf` uploaded via `/usetting` |
+
+These prefixes also apply to the `-up` upload destination flag, letting you direct output to credentials other than the global default.

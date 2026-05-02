@@ -1,81 +1,134 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Quickstart: Run Mirror-Leech Telegram Bot with Docker"
+description: "Clone the repo, configure the four required fields, and run MLTB with Docker in under ten minutes. No prior bot deployment experience needed."
 ---
 
-## Get started in three steps
+This guide walks you through the minimum steps needed to get Mirror-Leech Telegram Bot running. You will create a Telegram bot, obtain API credentials, fill in the required config fields, and start the bot with Docker.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
+Before you begin, make sure you have the following.
 
 <CardGroup cols={2}>
+  <Card title="Telegram bot token" icon="robot">
+    Talk to [@BotFather](https://t.me/BotFather) on Telegram. Use `/newbot`, follow the prompts, and copy the token it gives you. This is your `BOT_TOKEN`.
+  </Card>
+  <Card title="Telegram API credentials" icon="key">
+    Visit [my.telegram.org](https://my.telegram.org), log in with your phone number, and go to **API development tools**. Create an app to get your `TELEGRAM_API` (App api_id) and `TELEGRAM_HASH` (App api_hash).
+  </Card>
+  <Card title="Your Telegram user ID" icon="user">
+    Your numeric Telegram user ID (not your username). You can get it by messaging a bot like @userinfobot. This is your `OWNER_ID`.
+  </Card>
+  <Card title="Docker" icon="docker">
+    Install Docker from the [official Docker docs](https://docs.docker.com/engine/install/). On Debian-based systems: `sudo apt install docker.io`. On Arch: `sudo pacman -S docker`.
+  </Card>
+</CardGroup>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+## Setup steps
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+<Steps>
+  <Step title="Clone the repository">
+    Clone the MLTB repository and enter the project directory.
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    ```bash
+    git clone https://github.com/anasty17/mirror-leech-telegram-bot mirrorbot/ && cd mirrorbot
+    ```
+  </Step>
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+  <Step title="Copy the sample config">
+    Create your `config.py` from the provided sample file. Never edit `config_sample.py` directly.
 
+    ```bash
+    cp config_sample.py config.py
+    ```
+  </Step>
+
+  <Step title="Fill in the required fields">
+    Open `config.py` in your editor and set the four required variables. All other fields are optional and can be configured later from bot settings.
+
+    ```python config.py
+    # REQUIRED CONFIG
+    BOT_TOKEN = "123456:ABC-your-token-from-BotFather"
+    OWNER_ID = 123456789          # Your numeric Telegram user ID
+    TELEGRAM_API = 12345678       # App api_id from my.telegram.org
+    TELEGRAM_HASH = "abcdef1234"  # App api_hash from my.telegram.org
+    ```
+
+    <Warning>
+      Keep `config.py` out of version control. It contains sensitive credentials. The `.gitignore` in the repo already excludes it — do not delete that file.
+    </Warning>
+  </Step>
+
+  <Step title="Build and run with Docker Compose">
+    Build the Docker image and start the bot. Docker Compose is the recommended method.
+
+    ```bash
+    sudo docker compose up
+    ```
+
+    To run in the background (detached mode), add the `-d` flag:
+
+    ```bash
+    sudo docker compose up -d
+    ```
+
+    To follow logs from a running container:
+
+    ```bash
+    sudo docker compose logs --follow
+    ```
+
+    <Tip>
+      After editing any local file (such as `config.py` or `start.sh`), rebuild the container with `sudo docker compose up --build` for the changes to take effect.
+    </Tip>
+  </Step>
+
+  <Step title="Set bot commands in BotFather (optional)">
+    For a better user experience, register the bot's command list with [@BotFather](https://t.me/BotFather) using `/setcommands`. Paste the commands listed in the [bot commands reference](/commands/overview) or start with the essentials below.
+
+    ```
+    mirror - or /m Mirror
+    leech - or /l Upload to telegram
+    status - Get Mirror Status message
+    cancel - or /c Cancel a task
+    help - All cmds with description
+    ```
+  </Step>
+</Steps>
+
+## First commands to try
+
+Once the bot is running, open a chat with it (or add it to an authorized group) and try these commands.
+
+<CardGroup cols={2}>
+  <Card title="/mirror" icon="arrows-rotate">
+    Reply to a file or send a link after the command to download and upload to your configured cloud destination (Google Drive or rclone path).
+  </Card>
+  <Card title="/leech" icon="download">
+    Reply to a file or send a link to download and re-upload directly to Telegram as a document or media file.
+  </Card>
+  <Card title="/status" icon="chart-line">
+    View the current status of all running download and upload tasks with progress, speed, and ETA.
+  </Card>
+  <Card title="/bsetting" icon="gear">
+    Open the bot settings menu to configure global options without editing `config.py` directly (requires a MongoDB database).
+  </Card>
 </CardGroup>
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  By default, only the `OWNER_ID` can use the bot. To allow other users or chats, set `AUTHORIZED_CHATS` in `config.py`, or use the `/auth` command after starting the bot.
 </Note>
+
+## Where to get help
+
+<AccordionGroup>
+  <Accordion title="Official Telegram support group">
+    Join [t.me/mltb_official_support](https://t.me/mltb_official_support) for community help and troubleshooting from other users and the maintainers.
+  </Accordion>
+  <Accordion title="Official Telegram channel">
+    Follow [t.me/mltb_official_channel](https://t.me/mltb_official_channel) for update announcements, tips, and scripts.
+  </Accordion>
+  <Accordion title="Deployment guide">
+    For full deployment details — including iptables flushing, port configuration, multi-arch images, and the UPSTREAM_REPO update mechanism — see the [deployment guide](/deployment).
+  </Accordion>
+</AccordionGroup>

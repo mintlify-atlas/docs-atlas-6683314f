@@ -1,0 +1,131 @@
+---
+title: "Upload Destinations: Google Drive, Rclone, and Telegram"
+description: "Configure where mirror tasks upload files: Google Drive folders and Team Drives, rclone remotes, or Telegram chats, with path aliases and index links."
+---
+
+The bot supports three upload backends: Google Drive (via `google-api-python-client`), any rclone-supported cloud storage, and Telegram itself (leech). The `DEFAULT_UPLOAD` variable selects which backend handles mirror tasks by default, and users can override it per task. This page covers all variables that control upload destinations and the rclone serve feature.
+
+## How the upload decision works
+
+When a mirror task completes, the bot selects an upload destination using the following logic based on the value passed as the upload path (`up:` argument):
+
+| Value | Behaviour |
+|-------|-----------|
+| `gd` | Upload to `GDRIVE_ID` using google-api-python-client |
+| `rc` | Upload to `RCLONE_PATH` using rclone |
+| `rcl` | Prompt the user to select an rclone destination interactively |
+| `remote:path` | Upload to that specific rclone path using the bot owner's `rclone.conf` |
+| `mrcc:remote:path` | Upload to that rclone path using the per-user `rclone.conf` uploaded via user settings |
+
+`DEFAULT_UPLOAD` sets which of `gd` or `rc` is used when no explicit `up:` value is provided.
+
+<Note>
+  If `DEFAULT_UPLOAD` is `rc`, you must set `RCLONE_PATH` to a valid path or set it to `rcl` to prompt per task.
+  If `DEFAULT_UPLOAD` is `gd`, you must set `GDRIVE_ID`.
+</Note>
+
+## Google Drive tools
+
+<ParamField path="GDRIVE_ID" type="string" default='""'>
+  The Google Drive folder ID, Team Drive ID, or the literal string `root` to which the bot uploads files when using `google-api-python-client`. To find a folder ID, open the folder in Google Drive and copy the last path segment from the URL.
+
+  ```python
+  GDRIVE_ID = "1a2b3c4d5e6f7g8h9i0j"   # folder ID
+  # or
+  GDRIVE_ID = "0ABCDef1234ghiUk9PVA"    # Team Drive ID
+  # or
+  GDRIVE_ID = "root"
+  ```
+</ParamField>
+
+<ParamField path="IS_TEAM_DRIVE" type="boolean" default="False">
+  Set to `True` when `GDRIVE_ID` is a Team Drive (Shared Drive) ID rather than a personal folder. This is required for the Drive API to target shared drives correctly.
+</ParamField>
+
+<ParamField path="INDEX_URL" type="string" default='""'>
+  Base URL of a [Google Drive Index](https://gitlab.com/ParveenBhadooOfficial/Google-Drive-Index) instance. When set, the bot appends a "View Link" button to mirror messages so recipients can browse or stream files directly in a browser.
+
+  ```python
+  # Single-ID config (no index suffix needed)
+  INDEX_URL = "https://xxx.xx.workers.dev"
+
+  # Multi-ID config (append the index number)
+  INDEX_URL = "https://xxx.xx.workers.dev/0:"
+  ```
+</ParamField>
+
+<ParamField path="STOP_DUPLICATE" type="boolean" default="False">
+  When `True`, before starting a download the bot checks whether a file or folder with the same name already exists in `GDRIVE_ID`. If found, the task is cancelled.
+
+  <Warning>
+    Duplicate detection uses the item name, not a content hash. Files with different names but identical content will not be detected as duplicates.
+  </Warning>
+</ParamField>
+
+## Rclone
+
+<ParamField path="RCLONE_PATH" type="string" default='""'>
+  Default rclone destination path for all mirror tasks. Must be a valid rclone path in the format `remote:bucket/folder`. If you want users to select destinations interactively instead, set `DEFAULT_UPLOAD = "rc"` and `RCLONE_PATH = "rcl"`.
+
+  ```python
+  RCLONE_PATH = "myremote:Backups/Bot"
+  ```
+
+  <Note>
+    If a user uploads their own `rclone.conf` via user settings, their rclone paths must be prefixed with `mrcc:` when entered manually (e.g., `mrcc:myremote:Folder`).
+  </Note>
+</ParamField>
+
+<ParamField path="RCLONE_FLAGS" type="string" default='""'>
+  Global rclone flags applied to every rclone transfer. Use the format `--key:value|--flag|--key:value`. See the [full rclone flags reference](https://rclone.org/flags/) for available options.
+
+  ```python
+  RCLONE_FLAGS = "--transfers:8|--checkers:16|--drive-chunk-size:128M"
+  ```
+</ParamField>
+
+## Rclone serve
+
+The rclone serve feature exposes all configured remotes through a single HTTP endpoint that acts as an index, allowing files uploaded via any remote to be browsed through one URL.
+
+<ParamField path="RCLONE_SERVE_URL" type="string" default='""'>
+  Public URL at which the rclone serve HTTP server is accessible. Must use `http://` (not `https://`). Include the port only if it is not `80`.
+
+  ```python
+  RCLONE_SERVE_URL = "http://203.0.113.1"
+  # or with non-standard port
+  RCLONE_SERVE_URL = "http://203.0.113.1:8080"
+  ```
+</ParamField>
+
+<ParamField path="RCLONE_SERVE_PORT" type="integer" default="0">
+  The port on which the rclone serve process listens. Defaults to `8080` when this is set to `0` and `RCLONE_SERVE_URL` is configured.
+</ParamField>
+
+<ParamField path="RCLONE_SERVE_USER" type="string" default='""'>
+  Username for HTTP Basic Auth on the rclone serve endpoint. Leave empty to disable authentication.
+</ParamField>
+
+<ParamField path="RCLONE_SERVE_PASS" type="string" default='""'>
+  Password for HTTP Basic Auth on the rclone serve endpoint. Leave empty to disable authentication.
+</ParamField>
+
+## Named upload paths
+
+<ParamField path="UPLOAD_PATHS" type="object" default="{}">
+  A dict of named shortcuts to upload destinations. Users reference these names when specifying an upload target rather than typing the full path each time. Values support all upload path formats: rclone paths, Google Drive IDs, Telegram chat IDs, and user rclone paths.
+
+  ```python
+  UPLOAD_PATHS = {
+      "path 1": "remote:rclonefolder",
+      "path 2": "gdrive_folder_id",
+      "path 3": "-100123456789",     # Telegram chat ID
+      "path 4": "mrcc:remote:",       # user rclone.conf path
+      "path 5": "b: @username"        # Telegram username
+  }
+  ```
+</ParamField>
+
+<ParamField path="DEFAULT_UPLOAD" type="string" default='"rc"'>
+  Selects the default upload tool. Use `rc` for rclone or `gd` for google-api-python-client. This value is used when a task does not specify an explicit `up:` argument.
+</ParamField>

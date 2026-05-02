@@ -1,0 +1,80 @@
+---
+title: "Required Configuration Settings for Mirror-Leech Bot"
+description: "The four required variables every Mirror-Leech Bot deployment needs: bot token, owner ID, and Telegram API credentials from my.telegram.org."
+---
+
+Every Mirror-Leech Bot instance requires exactly four configuration variables before it can start. These credentials authenticate the bot with Telegram's Bot API and the MTProto API respectively. Without all four set correctly, the bot will refuse to launch. Copy `config_sample.py` to `config.py` and fill in the values described below.
+
+```bash
+cp config_sample.py config.py
+```
+
+<Warning>
+  Never commit `config.py` to a public repository. It contains credentials that grant full control over your bot and Telegram account access.
+</Warning>
+
+## Required variables
+
+<ParamField path="BOT_TOKEN" type="string" required>
+  The Telegram bot token issued by [@BotFather](https://t.me/BotFather) when you create a new bot. It takes the form `1234567890:ABCDefGhIJKlmNoPQRsTUVwxyZ`.
+
+  **How to get it:**
+  1. Open [@BotFather](https://t.me/BotFather) in Telegram.
+  2. Send `/newbot` and follow the prompts.
+  3. Copy the token from the confirmation message.
+</ParamField>
+
+<ParamField path="OWNER_ID" type="integer" required>
+  The numeric Telegram user ID of the bot owner. This is an integer, not a username. The owner has unrestricted access to all bot commands.
+
+  **How to get it:**
+  - Forward any of your messages to [@userinfobot](https://t.me/userinfobot) or [@RawDataBot](https://t.me/RawDataBot) to see your numeric user ID.
+  - Do not confuse this with a chat ID or a username — it must be the raw integer.
+
+  ```python
+  OWNER_ID = 123456789
+  ```
+</ParamField>
+
+<ParamField path="TELEGRAM_API" type="integer" required>
+  The `api_id` from your Telegram application registration at [my.telegram.org](https://my.telegram.org). This authenticates the bot's underlying MTProto client used for downloading Telegram files and running a user session.
+
+  **How to get it:**
+  1. Log in at [my.telegram.org](https://my.telegram.org) with your phone number.
+  2. Navigate to **API development tools**.
+  3. Create a new application if you haven't already.
+  4. Copy the `App api_id` value (an integer).
+
+  ```python
+  TELEGRAM_API = 12345678
+  ```
+</ParamField>
+
+<ParamField path="TELEGRAM_HASH" type="string" required>
+  The `api_hash` paired with `TELEGRAM_API` from the same Telegram application registration at [my.telegram.org](https://my.telegram.org).
+
+  **How to get it:**
+  - On the same **API development tools** page as above, copy the `App api_hash` value (a 32-character hex string).
+
+  ```python
+  TELEGRAM_HASH = "0123456789abcdef0123456789abcdef"
+  ```
+</ParamField>
+
+<Note>
+  `TELEGRAM_API` and `TELEGRAM_HASH` are tied to your personal Telegram account, not to the bot itself. They are required for MTProto features such as downloading from private chats and running a `USER_SESSION_STRING`.
+</Note>
+
+## Minimal config example
+
+The smallest valid `config.py` that will allow the bot to start:
+
+```python config.py
+# REQUIRED CONFIG
+BOT_TOKEN = "1234567890:ABCDefGhIJKlmNoPQRsTUVwxyZ"
+OWNER_ID = 123456789
+TELEGRAM_API = 12345678
+TELEGRAM_HASH = "0123456789abcdef0123456789abcdef"
+```
+
+All other variables have defaults and are optional. See the [optional settings](/configuration/optional-settings) page to continue configuring your bot.

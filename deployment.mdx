@@ -1,0 +1,227 @@
+---
+title: "Deploy Mirror-Leech Telegram Bot Using Docker or Compose"
+description: "Full deployment guide for MLTB: Docker Compose (recommended) and official Docker commands, with iptables, port config, updates, and multi-arch support."
+---
+
+MLTB runs inside a Docker container and requires the repo to be mounted and the image to be built from the provided `Dockerfile`. There are two supported methods: **Docker Compose** (recommended) and **official Docker commands**. Both produce the same result; Docker Compose is preferred because it simplifies rebuilds, log access, and container lifecycle management.
+
+<Note>
+  Before deploying, make sure you have completed the [quickstart guide](/quickstart): the repository is cloned, `config.py` exists, and the four required fields (`BOT_TOKEN`, `OWNER_ID`, `TELEGRAM_API`, `TELEGRAM_HASH`) are filled in.
+</Note>
+
+## Method 1: Docker Compose (recommended)
+
+Install the Docker Compose plugin if it is not already present.
+
+```bash
+sudo apt install docker-compose-plugin
+```
+
+<Steps>
+  <Step title="Build and start the container">
+    Run the following from the repository root. This builds the image and starts the bot in one step.
+
+    ```bash
+    sudo docker compose up
+    ```
+
+    To run in the background (detached mode):
+
+    ```bash
+    sudo docker compose up -d
+    ```
+  </Step>
+
+  <Step title="Rebuild after file changes">
+    After editing any file in the repo (for example `config.py`, `start.sh`, or after a `git pull`), you must rebuild the container for changes to take effect inside it.
+
+    ```bash
+    sudo docker compose up --build
+    ```
+  </Step>
+
+  <Step title="Stop and start the container">
+    Stop the running container without removing it:
+
+    ```bash
+    sudo docker compose stop
+    ```
+
+    Start it again without rebuilding:
+
+    ```bash
+    sudo docker compose start
+    ```
+  </Step>
+
+  <Step title="View logs">
+    Follow live logs from the already-running container:
+
+    ```bash
+    sudo docker compose logs --follow
+    ```
+  </Step>
+</Steps>
+
+The `docker-compose.yml` used by MLTB runs with `network_mode: "host"` and restarts on failure:
+
+```yaml docker-compose.yml
+services:
+  app:
+    build: .
+    command: bash start.sh
+    restart: on-failure
+    network_mode: "host"
+```
+
+## Method 2: Official Docker commands
+
+Use this method if you cannot use Docker Compose or prefer to manage the container manually.
+
+<Steps>
+  <Step title="Build the image">
+    ```bash
+    sudo docker build . -t mltb
+    ```
+  </Step>
+
+  <Step title="Run the image">
+    ```bash
+    sudo docker run --network host mltb
+    ```
+  </Step>
+
+  <Step title="Stop the container">
+    Find the running container ID, then stop it.
+
+    ```bash
+    sudo docker ps
+    ```
+
+    ```bash
+    sudo docker stop <container_id>
+    ```
+  </Step>
+</Steps>
+
+## iptables flushing
+
+When using `--network host`, Docker relies on the host's iptables rules. If your VPS has restrictive iptables rules, opened ports may not be accessible. Flush the rules to reset them.
+
+<Warning>
+  Flushing iptables removes all existing firewall rules. Do this only if you understand the security implications for your server.
+</Warning>
+
+```bash
+# Flush all rules (reset iptables)
+sudo iptables -F
+sudo iptables -X
+sudo iptables -t nat -F
+sudo iptables -t nat -X
+sudo iptables -t mangle -F
+sudo iptables -t mangle -X
+
+sudo ip6tables -F
+sudo ip6tables -X
+sudo ip6tables -t nat -F
+sudo ip6tables -t nat -X
+sudo ip6tables -t mangle -F
+sudo ip6tables -t mangle -X
+
+# Set default policies to ACCEPT
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+
+sudo ip6tables -P INPUT ACCEPT
+sudo ip6tables -P FORWARD ACCEPT
+sudo ip6tables -P OUTPUT ACCEPT
+
+# Save rules
+sudo iptables-save | sudo tee /etc/iptables/rules.v4
+sudo ip6tables-save | sudo tee /etc/iptables/rules.v6
+```
+
+## Port configuration
+
+MLTB uses two configurable ports that must be open on your VPS for certain features to work.
+
+<AccordionGroup>
+  <Accordion title="BASE_URL_PORT (default: 80)">
+    Used by the torrent/NZB web file selector and qBittorrent/SABnzbd web interfaces. Set `BASE_URL_PORT` in `config.py` to a port of your choice, and open that port on your VPS.
+
+    - qBittorrent web UI is accessible at port `8090` (username: `mltb`, password: `mltbmltb`).
+    - SABnzbd web UI is accessible at port `8070` via `http://ip:8070/sabnzbd/` (username: `mltb`, password: `mltbmltb`).
+
+    Set `BASE_URL` to your server's public IP or domain in the format `http://myip` or `http://myip:port`.
+  </Accordion>
+  <Accordion title="RCLONE_SERVE_PORT (default: 8080)">
+    Used by rclone serve to expose a combined remote as an index. Set `RCLONE_SERVE_PORT` to a port of your choice and open it on your VPS.
+
+    Set `RCLONE_SERVE_URL` to your server's public IP or domain in the format `http://myip` or `http://myip:port` (use `http`, not `https`).
+  </Accordion>
+</AccordionGroup>
+
+## Updating the bot
+
+MLTB supports automatic updates at startup using the `UPSTREAM_REPO` config variable.
+
+```python config.py
+# Pull from the official repository on each restart
+UPSTREAM_REPO = "https://github.com/anasty17/mirror-leech-telegram-bot"
+UPSTREAM_BRANCH = "master"
+```
+
+For a private fork with private files (such as `token.pickle` or `accounts/`), use the authenticated format:
+
+```python config.py
+UPSTREAM_REPO = "https://username:{github_token}@github.com/username/reponame"
+```
+
+<Warning>
+  If your `UPSTREAM_REPO` points to the official repository and a new commit changes `requirements.txt` or the `Dockerfile`, the bot will fail to start after the next restart. You must rebuild the Docker image to install the new requirements. To avoid this, point `UPSTREAM_REPO` at your own fork and only pull upstream changes when you are ready to redeploy.
+</Warning>
+
+<Tip>
+  Changes pulled from `UPSTREAM_REPO` take effect only after a restart. Any change to Docker or requirements still requires a full image rebuild with `sudo docker compose up --build`.
+</Tip>
+
+The update flow on each startup is handled by `start.sh`:
+
+```bash start.sh
+source mltbenv/bin/activate
+python3 update.py
+python3 -m bot
+```
+
+`update.py` fetches the latest commits from `UPSTREAM_REPO` before the bot process starts.
+
+## Multi-architecture support
+
+Official MLTB Docker images are built for three architectures. Docker automatically selects the correct image for your platform.
+
+| Architecture | Platform |
+|---|---|
+| `linux/amd64` | Standard x86-64 VPS or server |
+| `linux/arm64/v8` | 64-bit ARM (e.g., Raspberry Pi 4, AWS Graviton) |
+| `linux/arm/v7` | 32-bit ARM (e.g., older Raspberry Pi) |
+
+The base image used in the `Dockerfile` is `anasty17/mltb:latest`, which is a multi-arch manifest that resolves to the correct variant automatically.
+
+```dockerfile Dockerfile
+FROM anasty17/mltb:latest
+
+WORKDIR /app
+RUN chmod 777 /app
+
+RUN python3 -m venv mltbenv
+
+COPY requirements.txt .
+RUN mltbenv/bin/pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+RUN sed -i 's/\r$//' *.sh
+
+CMD ["bash", "start.sh"]
+```

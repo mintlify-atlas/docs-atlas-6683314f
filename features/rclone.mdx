@@ -1,0 +1,129 @@
+---
+title: "Rclone Cloud Storage: Upload, Download, and Clone Files"
+description: "Use rclone with MLTB to download, upload, or server-side clone across 70+ cloud providers using global or per-task flags and interactive path selection."
+---
+
+MLTB integrates rclone to handle transfers to and from any cloud provider that rclone supports — including S3-compatible storage, SFTP, WebDAV, Dropbox, OneDrive, Backblaze B2, and many more. You can configure a global `rclone.conf` for the bot or let individual users supply their own configurations. Transfers can go in any direction: download from a remote, upload to a remote, or perform a server-side copy between two remotes.
+
+## Operations
+
+<CardGroup cols={2}>
+  <Card title="Download" icon="cloud-arrow-down">
+    Pass an rclone path as the input to any mirror or leech command to download from a remote.
+  </Card>
+  <Card title="Upload" icon="cloud-arrow-up">
+    Set `RCLONE_PATH` as the default upload destination or override it per task with `-up`.
+  </Card>
+  <Card title="Server-side clone" icon="copy">
+    Use `/clone` with an rclone source path and destination to copy data between remotes without downloading locally.
+  </Card>
+  <Card title="Interactive path selection" icon="list">
+    Use `rcl` as the `-up` value to browse and select a remote path interactively using buttons.
+  </Card>
+</CardGroup>
+
+## Rclone path format
+
+An rclone path takes the form `remote:path/to/folder`. To use a user-supplied `rclone.conf`, prefix the path with `mrcc:`:
+
+```text
+mrcc:remote:path/to/folder
+```
+
+The `mrcc:` prefix tells the bot to look for the user's personal rclone config file stored at `rclone/{user_id}.conf` instead of the global `rclone.conf`.
+
+## Upload destination
+
+The `-up` flag accepts four possible values:
+
+| Value | Behaviour |
+|-------|-----------|
+| `gd` | Upload to the Google Drive ID configured as `GDRIVE_ID`. |
+| `rc` | Upload to the path configured as `RCLONE_PATH`. |
+| `rcl` | Open an interactive button menu to select the remote and path. |
+| `remote:path` | Upload to a specific rclone path. Use `mrcc:remote:path` for user config. |
+
+```text
+/mirror https://example.com/file.zip -up rcl
+/mirror https://example.com/file.zip -up myremote:backup/folder
+/mirror https://example.com/file.zip -up mrcc:myremote:myfolder
+```
+
+## User rclone config (`mrcc:` prefix)
+
+Users can upload their own `rclone.conf` via the user settings command (`/usetting`). The file is stored at `rclone/{user_id}.conf`. To use it in a path, prepend `mrcc:` to the remote name:
+
+```text
+/mirror rclone_source_path -up mrcc:mydrive:uploads
+```
+
+If you set `RCLONE_PATH` in the global config and it starts with `mrcc:`, it will always use the user-level config for uploads.
+
+<Note>
+  When a user uploads their config via `/usetting`, any path they provide that does not include `mrcc:` will use the global bot config, not their personal one.
+</Note>
+
+## Global rclone flags
+
+Set `RCLONE_FLAGS` in config to apply flags to every rclone transfer:
+
+```python
+RCLONE_FLAGS = "--transfers:8|--checkers:16|--drive-chunk-size:128M"
+```
+
+Use the `--key:value` format separated by `|`. All [rclone global flags](https://rclone.org/flags/) are supported.
+
+## Per-task rclone flags
+
+Override or extend flags for a single task using the `-rcf` flag:
+
+```text
+/mirror rclone_path -up myremote:dest -rcf --transfers:4|--bwlimit:10M
+```
+
+Per-task flags are merged with global flags; per-task values take precedence for conflicting keys.
+
+## Interactive path selection with `rcl`
+
+Pass `rcl` as the value to `-up` (or configure `RCLONE_PATH = rcl`) to open a button menu when a task starts. The menu lets you:
+
+1. Select a configured remote from the list.
+2. Browse folders within that remote.
+3. Confirm the upload path.
+
+This works for mirror, leech, and clone commands.
+
+## Service account integration
+
+For Google Drive remotes configured in rclone, you can use service accounts the same way as with the native Google API integration. Set `USE_SERVICE_ACCOUNTS = True` and place the accounts JSON files in the `accounts/` folder. MLTB will rotate a random service account per task when transferring via rclone to a Drive remote.
+
+## Rclone serve (index)
+
+MLTB can run `rclone serve` to expose all your configured remotes as a combined HTTP index. This lets you browse uploaded files in a browser without needing a separate index worker.
+
+Configure the serve settings in config:
+
+| Variable | Description |
+|----------|-------------|
+| `RCLONE_SERVE_URL` | Public URL of the server, e.g., `http://your-ip` or `http://your-ip:port`. |
+| `RCLONE_SERVE_PORT` | Port for the rclone serve HTTP server. Default: `8080`. |
+| `RCLONE_SERVE_USER` | Username for HTTP basic auth on the serve endpoint. |
+| `RCLONE_SERVE_PASS` | Password for HTTP basic auth on the serve endpoint. |
+
+<Note>
+  Use `http://` and not `https://` for `RCLONE_SERVE_URL`. The serve endpoint is HTTP only.
+</Note>
+
+## Generating rclone.conf
+
+<Steps>
+  <Step title="Install rclone">
+    Download and install rclone from the [official site](https://rclone.org/install/).
+  </Step>
+  <Step title="Configure remotes">
+    Run `rclone config` and follow the interactive prompts to add one or more remotes.
+  </Step>
+  <Step title="Copy the config to the bot">
+    Copy `~/.config/rclone/rclone.conf` (or the path shown by `rclone config file`) into the bot's repo root directory. You can also upload it via `/bsetting` after the bot is running.
+  </Step>
+</Steps>

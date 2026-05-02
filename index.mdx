@@ -1,133 +1,65 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "Mirror-Leech Telegram Bot: Download & Upload Anything"
+description: "A powerful Telegram bot that mirrors files from torrents, direct links, Google Drive, yt-dlp sites, and more to cloud storage or Telegram."
 ---
 
-## Setting up
+Mirror-Leech Telegram Bot (MLTB) is an open-source Telegram bot built with Python and async programming. It lets you download files from virtually anywhere — torrents, NZB, direct links, Google Drive, yt-dlp supported sites, JDownloader sites, gallery-dl sites — and upload them to Google Drive, Telegram, or any rclone-supported cloud storage.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get your bot running in minutes with Docker and the required configuration.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Deployment Guide" icon="server" href="/deployment">
+    Full deployment instructions using Docker or Docker Compose.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Configuration Reference" icon="gear" href="/configuration/required-settings">
+    Explore every configuration variable with descriptions and examples.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Bot Commands" icon="terminal" href="/commands/overview">
+    Complete reference for all mirror, leech, and admin commands.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What can MLTB do?
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Mirror & Leech" icon="arrows-rotate" href="/features/mirror-leech">
+    Download from any supported source and upload to cloud or Telegram.
+  </Card>
+  <Card title="Google Drive" icon="google-drive" href="/features/google-drive">
+    Upload, clone, count, search, and delete files in Google Drive and Team Drives.
+  </Card>
+  <Card title="Rclone Cloud Storage" icon="cloud" href="/features/rclone">
+    Transfer files to and from any of the 70+ rclone-supported cloud providers.
+  </Card>
+  <Card title="Torrents & NZB" icon="magnet" href="/features/torrent-nzb">
+    Download via qBittorrent, Aria2c, or SABnzbd with file selection and seeding support.
+  </Card>
+  <Card title="yt-dlp & gallery-dl" icon="video" href="/features/yt-dlp-gallery-dl">
+    Download from YouTube, streaming sites, and gallery-dl supported image hosts.
+  </Card>
+  <Card title="RSS Feed Automation" icon="rss" href="/guides/rss-feed">
+    Auto-download new content from RSS feeds with title filters and commands.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started
 
-## Make your content agent ready
+<Steps>
+  <Step title="Create a Telegram bot">
+    Talk to [@BotFather](https://t.me/BotFather) on Telegram to create a new bot and get your `BOT_TOKEN`.
+  </Step>
+  <Step title="Get Telegram API credentials">
+    Visit [my.telegram.org](https://my.telegram.org) to obtain your `TELEGRAM_API` and `TELEGRAM_HASH`.
+  </Step>
+  <Step title="Configure the bot">
+    Copy `config_sample.py` to `config.py` and fill in the required fields. See the [configuration guide](/configuration/required-settings) for all options.
+  </Step>
+  <Step title="Deploy with Docker">
+    Build and run the Docker image with `docker compose up`. See the [deployment guide](/deployment) for full instructions.
+  </Step>
+</Steps>
 
-Make your docs work for humans and AI agents alike.
-
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  Join the official [Telegram channel](https://t.me/mltb_official_channel) for updates and the [support group](https://t.me/mltb_official_support) for help.
+</Note>

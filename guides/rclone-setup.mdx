@@ -1,0 +1,143 @@
+---
+title: "Rclone Setup Guide: Remotes, Flags, and Serve Endpoint"
+description: "Set up rclone with MLTB to upload and download files across 70+ cloud providers, with per-user configs, custom flags, and an optional serve endpoint."
+---
+
+Rclone is the primary upload and download engine for cloud storage in MLTB. Once you configure one or more remotes, you can point the bot at any rclone path as a default upload destination or let users specify their own paths at task time. This guide covers installing rclone, creating remotes, placing the config file, and enabling the optional rclone serve feature.
+
+---
+
+## Install rclone
+
+Install rclone from the [official rclone site](https://rclone.org/install/). On most Linux systems:
+
+```bash
+curl https://rclone.org/install.sh | sudo bash
+```
+
+---
+
+## Create remotes with rclone config
+
+Run the interactive configuration wizard to add a new remote. The wizard guides you through authentication for your chosen cloud provider.
+
+```bash
+rclone config
+```
+
+Follow the prompts to select your provider, name your remote, and authorize access. After completing the wizard, rclone writes your new remote to its config file.
+
+---
+
+## Copy rclone.conf to the bot directory
+
+Once your remotes are configured, copy `rclone.conf` from the system's default rclone config location into the bot's root directory.
+
+<Tabs>
+  <Tab title="Linux / macOS">
+    ```bash
+    cp ~/.config/rclone/rclone.conf /path/to/mirrorbot/rclone.conf
+    ```
+  </Tab>
+  <Tab title="Windows">
+    ```powershell
+    copy %APPDATA%\rclone\rclone.conf C:\path\to\mirrorbot\rclone.conf
+    ```
+  </Tab>
+</Tabs>
+
+Alternatively, upload `rclone.conf` through the bot's **Bot Settings** (`/bs`) interface as a private file.
+
+---
+
+## Global rclone configuration
+
+Set your default upload path and optional global flags in `config.py`:
+
+```python
+RCLONE_PATH = "myremote:bucket/path"
+RCLONE_FLAGS = "--transfers:8|--checkers:16|--drive-chunk-size:128M"
+DEFAULT_UPLOAD = "rc"
+```
+
+<AccordionGroup>
+  <Accordion title="RCLONE_PATH">
+    The default rclone remote path to which all mirror tasks upload. Format: `remote:path`. If you set `DEFAULT_UPLOAD = "rc"` but leave `RCLONE_PATH` empty, use `rcl` as the path value to prompt for a destination on each task.
+  </Accordion>
+  <Accordion title="RCLONE_FLAGS">
+    Global flags applied to every rclone transfer. Use the format `--key:value|--key|--key:value` — separate multiple flags with a pipe `|` character. Do not use spaces around the colon or pipe. See the full [rclone flags reference](https://rclone.org/flags/) for available options.
+
+    **Example:**
+    ```
+    --transfers:8|--drive-chunk-size:128M|--no-traverse
+    ```
+  </Accordion>
+  <Accordion title="DEFAULT_UPLOAD">
+    Controls which upload engine the bot uses by default:
+    - `rc` — upload using rclone to `RCLONE_PATH`
+    - `gd` — upload using google-api-python-client to `GDRIVE_ID`
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Rclone serve (optional index endpoint)
+
+MLTB can run `rclone serve http` to expose your remotes as a browseable HTTP index. This is useful as an index link for your uploads.
+
+Configure these variables in `config.py`:
+
+```python
+RCLONE_SERVE_URL  = "http://your-server-ip"
+RCLONE_SERVE_PORT = 8080
+RCLONE_SERVE_USER = "username"
+RCLONE_SERVE_PASS = "password"
+```
+
+<AccordionGroup>
+  <Accordion title="RCLONE_SERVE_URL">
+    The public URL where the bot is accessible. Use `http://` (not `https://`). If you are using a port other than 80, include it: `http://myip:8080`.
+  </Accordion>
+  <Accordion title="RCLONE_SERVE_PORT">
+    The port rclone serve listens on. Default is `8080`.
+  </Accordion>
+  <Accordion title="RCLONE_SERVE_USER / RCLONE_SERVE_PASS">
+    Optional HTTP Basic Auth credentials to protect the serve endpoint.
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  `RCLONE_SERVE_URL` must be reachable from the public internet for the index links to work. Make sure the serve port is open in your firewall.
+</Note>
+
+---
+
+## Per-user rclone configs
+
+Users can upload their own `rclone.conf` via the **User Settings** (`/us`) menu. When a user has their own config, paths for that user must be prefixed with `mrcc:` to tell the bot to use the user-level config file instead of the global one.
+
+```
+mrcc:remote:path/to/folder
+```
+
+<Info>
+  The `mrcc:` prefix stands for "mirror rclone config" (user-level). Without it, the bot always uses the global `rclone.conf`. Per-user configs can also be stored directly at `rclone/{user_id}.conf` in the bot directory.
+</Info>
+
+### Upload path values
+
+The `up:` task argument (and the `RCLONE_PATH` / `GDRIVE_ID` configs) accept four distinct forms:
+
+| Value | Meaning |
+|---|---|
+| `gd` | Upload to `GDRIVE_ID` using google-api-python-client |
+| `rc` | Upload to `RCLONE_PATH` using rclone (global config) |
+| `rcl` | Prompt to select a path from available rclone remotes |
+| `remote:path` | Upload to an explicit rclone path (global `rclone.conf`) |
+| `mrcc:remote:path` | Upload to an explicit rclone path (user `rclone.conf`) |
+
+---
+
+## Selecting rclone paths interactively
+
+Use `rcl` as the upload destination in a task to trigger a button-based path selector. The bot lists available remotes from the applicable config and lets you drill down to a specific folder before the upload begins. This works with both the global config and per-user configs (prefix the task path with `mrcc:rcl` for user configs).

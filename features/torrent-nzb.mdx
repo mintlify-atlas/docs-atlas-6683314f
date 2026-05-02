@@ -1,0 +1,238 @@
+---
+title: "Torrent and NZB Downloads: qBittorrent, Aria2c, SABnzbd"
+description: "Download torrents with qBittorrent or Aria2c, fetch NZBs with SABnzbd, and search for content with the torrent search API or nzbhydra2 — all from Telegram."
+---
+
+MLTB supports three download backends for torrents and NZBs: **qBittorrent** for torrents (web UI, file selection, seeding), **Aria2c** for torrents and direct links (netrc auth, seeding, file selection), and **SABnzbd** for NZB Usenet downloads (web interface, server management, file selection). Each backend has its own mirror and leech commands and can be configured globally or adjusted per task.
+
+## qBittorrent
+
+### Commands
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `/qbmirror` | `/qm` | Download torrent via qBittorrent and mirror to cloud. |
+| `/qbleech` | `/ql` | Download torrent via qBittorrent and leech to Telegram. |
+
+### Features
+
+<AccordionGroup>
+  <Accordion title="Web UI access">
+    qBittorrent's web interface is accessible externally on port `8090`. Use it to inspect downloads, remove files, or edit settings directly.
+
+    - Default username: `mltb`
+    - Default password: `mltbmltb`
+
+    After editing settings in the web UI, sync them to the database using the **Sync** button in `/bsetting` → qBittorrent settings.
+
+    <Note>
+      Open port `8090` on your VPS or firewall to access the web UI from any device.
+    </Note>
+  </Accordion>
+
+  <Accordion title="File selection">
+    Add the `-s` flag to a `/qbmirror` or `/qbleech` command to open the MLTB file selector before the download starts. You can also open the selector while the download is running using the `/sel` command.
+
+    ```text
+    /qbmirror magnet:?xt=urn:... -s
+    ```
+
+    <Note>
+      File selection requires `BASE_URL` to be configured.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Seeding">
+    Use the `-d` flag to seed after download. Pass a ratio and optional time limit:
+
+    ```text
+    /qbmirror magnet:?xt=urn:... -d 2.0:60
+    ```
+
+    - `2.0` — stop seeding when ratio reaches 2.0
+    - `60` — stop seeding after 60 minutes
+
+    Using `-d` alone applies the global `GlobalMaxRatio` and `GlobalMaxSeedingMinutes` values from `qbittorrent.conf`.
+
+    <Warning>
+      Do not change `MaxRatioAction` in qbittorrent.conf — MLTB depends on its default value.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Global options">
+    Edit qBittorrent settings while the bot is running from `/bsetting` → qBittorrent settings. Changes take effect immediately without restarting.
+
+    If you experience RAM issues, adjust these values in `qbittorrent.conf` or via `/bsetting`:
+
+    - `MaxConnections` — limit peer connections
+    - `AsyncIOThreadsCount` — set to `nproc` × 4
+    - `DiskWriteCacheSize` — set to `32` MB
+    - `MemoryWorkingSetLimit` — reduce if needed
+  </Accordion>
+</AccordionGroup>
+
+## Aria2c
+
+### Commands
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `/mirror` | `/m` | Download via Aria2c (torrents, magnets, direct links) and mirror. |
+| `/leech` | `/l` | Download via Aria2c and leech to Telegram. |
+
+### Features
+
+<AccordionGroup>
+  <Accordion title="File selection">
+    Like qBittorrent, Aria2c supports the `-s` flag and the `/sel` command to select files from a torrent before or during download.
+
+    ```text
+    /mirror magnet:?xt=urn:... -s
+    ```
+
+    Requires `BASE_URL` to be set.
+  </Accordion>
+
+  <Accordion title="Seeding">
+    Use `-d` with an optional `ratio:time` argument, identical to qBittorrent:
+
+    ```text
+    /mirror magnet:?xt=urn:... -d 1.5:120
+    ```
+
+    The global seeding ratio is set with `--seed-ratio` in `aria-nox-nzb.sh`. A value of `0` means no limit.
+  </Accordion>
+
+  <Accordion title="Netrc authentication">
+    Place a `.netrc` file in the bot root directory to authenticate with protected index links or other HTTP sources:
+
+    ```text
+    machine example.workers.dev password index_password
+    machine example.com login myuser password mypassword
+    ```
+
+    Set `NETRC = True` in your global options to enable it. This is a global option managed in `/bsetting`.
+  </Accordion>
+
+  <Accordion title="Direct link authentication">
+    For a specific download that requires HTTP auth, use the `-au` (username) and `-ap` (password) flags. You can supply only the password if no username is needed:
+
+    ```text
+    /mirror https://protected.example.com/file.zip -au user -ap secret
+    /mirror https://protected.example.com/file.zip -ap indexpassword
+    ```
+  </Accordion>
+
+  <Accordion title="Global options">
+    Edit Aria2c global settings from `/bsetting` → Aria2c settings while the bot is running.
+  </Accordion>
+</AccordionGroup>
+
+## SABnzbd (NZB)
+
+### Commands
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `/nzbmirror` | `/nm` | Download NZB via SABnzbd and mirror to cloud. |
+| `/nzbleech` | `/nl` | Download NZB via SABnzbd and leech to Telegram. |
+
+### Features
+
+<AccordionGroup>
+  <Accordion title="Web interface access">
+    SABnzbd's full web interface is accessible on port `8070`. Use it to manage downloads, configure settings, and monitor queues.
+
+    - URL format: `http://your-ip:8070/sabnzbd/`
+    - Default username: `mltb`
+    - Default password: `mltbmltb`
+
+    <Note>
+      Open port `8070` on your VPS or firewall to access the interface externally.
+    </Note>
+  </Accordion>
+
+  <Accordion title="File removal/selection">
+    Add the `-s` flag to open the MLTB file selector before the download starts, allowing you to remove specific files from the NZB job.
+
+    Requires `BASE_URL` to be configured.
+  </Accordion>
+
+  <Accordion title="Global options">
+    Edit SABnzbd global settings from `/bsetting` → SABnzbd settings while the bot is running. Sync updated settings back to the database using the **Sync** button.
+  </Accordion>
+
+  <Accordion title="Usenet server management">
+    MLTB includes a server management menu in `/bsetting` to add, edit, and remove Usenet servers without editing config files. Configure initial servers with the `USENET_SERVERS` list in your config:
+
+    ```python
+    USENET_SERVERS = [
+        {
+            "name": "main",
+            "host": "news.example.com",
+            "port": 563,
+            "timeout": 60,
+            "username": "user",
+            "password": "pass",
+            "connections": 8,
+            "ssl": 1,
+            "ssl_verify": 2,
+            "ssl_ciphers": "",
+            "enable": 1,
+            "required": 0,
+            "optional": 0,
+            "retention": 0,
+            "send_group": 0,
+            "priority": 0,
+        }
+    ]
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Torrent search
+
+Use `/search` to search for torrents using the Torrent Search API. Results are shown as inline buttons.
+
+```text
+/search ubuntu 22.04 desktop
+```
+
+### Supported search sites
+
+> 1337x, Piratebay, Nyaasi, Torlock, Torrent Galaxy, Zooqle, Kickass, Bitsearch, MagnetDL, Libgen, YTS, Limetorrent, TorrentFunk, Glodls, TorrentProject, YourBittorrent
+
+Configure the search backend:
+
+| Variable | Description |
+|----------|-------------|
+| `SEARCH_API_LINK` | URL of your deployed [Torrent-Api-py](https://github.com/Ryuk-me/Torrent-Api-py) instance. |
+| `SEARCH_LIMIT` | Maximum results per site. Default is the API's own per-site limit. |
+| `SEARCH_PLUGINS` | List of qBittorrent search plugin GitHub raw URLs for the built-in plugin search engine. |
+
+## NZB search
+
+Use `/nzbsearch` to search for NZBs via a locally running nzbhydra2 instance.
+
+```text
+/nzbsearch ubuntu 22.04
+```
+
+Configure nzbhydra2 integration:
+
+| Variable | Description |
+|----------|-------------|
+| `HYDRA_IP` | IP address of your nzbhydra2 instance. |
+| `HYDRA_API_KEY` | API key from your nzbhydra2 settings. |
+
+## File selection pincode
+
+Set `WEB_PINCODE = True` to require users to enter a PIN before they can access the web file selector. This prevents unauthorized access to the selection interface when `BASE_URL` is publicly reachable.
+
+## Torrent timeout
+
+Set `TORRENT_TIMEOUT` (in seconds) to automatically cancel torrent downloads that stall or have no active peers. This applies to both qBittorrent and Aria2c.
+
+```python
+TORRENT_TIMEOUT = 1800  # 30 minutes
+```

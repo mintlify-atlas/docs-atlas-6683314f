@@ -1,0 +1,255 @@
+---
+title: "Mirror-Leech Bot Commands: Mirror, Leech, Clone, and More"
+description: "Complete reference for all Mirror-Leech Bot commands: mirror, leech, clone, search, status, cancel, RSS, settings, and task flags for fine-grained control."
+---
+
+Mirror-Leech Bot exposes its functionality through Telegram slash commands registered with [@BotFather](https://t.me/BotFather). Every command the bot supports — from mirroring files to managing the queue to adjusting per-task behavior — is listed here. The BotFather registration block below is what you paste when you run `/setcommands` to give users autocomplete in the Telegram client.
+
+## BotFather command list
+
+Copy this block and paste it into [@BotFather](https://t.me/BotFather) after running `/setcommands` on your bot:
+
+```text
+mirror - or /m Mirror
+qbmirror - or /qm Mirror torrent using qBittorrent
+jdmirror - or /jm Mirror using jdownloader
+nzbmirror - or /nm Mirror using sabnzbd
+ytdl - or /y Mirror yt-dlp supported links
+gallerydl - or /gdl Mirror using gallery-dl
+leech - or /l Upload to telegram
+qbleech - or /ql Leech torrent using qBittorrent
+jdleech - or /jl Leech using jdownloader
+nzbleech - or /nl Leech using sabnzbd
+ytdlleech - or /yl Leech yt-dlp supported links
+gallerydlleech - or /gdlleech Leech using gallery-dl
+clone - Copy file/folder to Drive
+count - Count file/folder from GDrive
+usetting - or /us User settings
+bsetting - or /bs Bot settings
+status - Get Mirror Status message
+sel - Select files from torrent
+rss - Rss menu
+list - Search files in Drive
+search - Search for torrents with API
+nzbsearch - Search for NZBs
+cancel - or /c Cancel a task
+cancelall - Cancel all tasks
+forcestart - or /fs to start task from queue
+del - Delete file/folder from GDrive
+log - Get the Bot Log
+auth - Authorize user or chat
+unauth - Unauthorize user or chat
+shell - Run commands in Shell
+aexec - Execute async function
+exec - Execute sync function
+clearlocals - Clear exec locals
+restart - Restart the Bot
+stats - Bot Usage Stats
+ping - Ping the Bot
+help - All cmds with description
+```
+
+<Note>
+  If you run multiple bot instances using `CMD_SUFFIX`, append the suffix to every command name before registering. For example, with `CMD_SUFFIX=1`, register `mirror1`, `leech1`, and so on.
+</Note>
+
+## Mirror commands
+
+Mirror commands download a file and upload it to your configured cloud destination (Google Drive, rclone remote, or another Telegram chat). Each command targets a different download engine.
+
+<CardGroup cols={2}>
+  <Card title="/mirror or /m" icon="arrows-rotate">
+    General-purpose mirror using Aria2c for direct links, magnets, and torrents. Supports Google Drive links and rclone paths as input.
+  </Card>
+  <Card title="/qbmirror or /qm" icon="magnet">
+    Mirror a torrent using qBittorrent. Accepts magnet links, `.torrent` files, or torrent URLs.
+  </Card>
+  <Card title="/jdmirror or /jm" icon="cloud-arrow-down">
+    Mirror using JDownloader. Supports the full range of sites JDownloader can handle. Requires `JD_EMAIL` and `JD_PASS` to be configured.
+  </Card>
+  <Card title="/nzbmirror or /nm" icon="file-archive">
+    Mirror using SABnzbd. Accepts `.nzb` files and NZB links. Requires `USENET_SERVERS` to be configured.
+  </Card>
+  <Card title="/ytdl or /y" icon="video">
+    Mirror links supported by yt-dlp (YouTube, streaming sites, and others). Quality selection buttons appear when available.
+  </Card>
+  <Card title="/gallerydl or /gdl" icon="images">
+    Mirror from sites supported by gallery-dl. Useful for image galleries, manga hosts, and similar content.
+  </Card>
+</CardGroup>
+
+## Leech commands
+
+Leech commands download a file and upload it directly to Telegram (the current chat or `LEECH_DUMP_CHAT`). They accept the same inputs and flags as their mirror equivalents.
+
+<CardGroup cols={2}>
+  <Card title="/leech or /l" icon="telegram">
+    General-purpose leech using Aria2c.
+  </Card>
+  <Card title="/qbleech or /ql" icon="magnet">
+    Leech a torrent using qBittorrent.
+  </Card>
+  <Card title="/jdleech or /jl" icon="cloud-arrow-down">
+    Leech using JDownloader.
+  </Card>
+  <Card title="/nzbleech or /nl" icon="file-archive">
+    Leech using SABnzbd.
+  </Card>
+  <Card title="/ytdlleech or /yl" icon="video">
+    Leech yt-dlp supported links to Telegram.
+  </Card>
+  <Card title="/gallerydlleech or /gdlleech" icon="images">
+    Leech gallery-dl supported sites to Telegram.
+  </Card>
+</CardGroup>
+
+## Drive commands
+
+<CardGroup cols={2}>
+  <Card title="/clone" icon="copy">
+    Copy a Google Drive file or folder to your configured `GDRIVE_ID`, or to a path specified with `-up`. Also accepts rclone paths for server-side rclone copies.
+  </Card>
+  <Card title="/count" icon="calculator">
+    Count files and folders inside a Google Drive folder. Returns the name, total size, MIME type, subfolder count, and file count.
+  </Card>
+  <Card title="/del" icon="trash">
+    Delete a file or folder from Google Drive by link. Only works for items the service account or token has write access to.
+  </Card>
+  <Card title="/list" icon="magnifying-glass">
+    Search for files and folders across your configured Google Drive IDs. Results are published to Telegraph and linked via an inline button. Supports filtering by folders, files, or both, with optional recursive search.
+  </Card>
+</CardGroup>
+
+## Task management
+
+<CardGroup cols={2}>
+  <Card title="/status" icon="chart-bar">
+    Show the current status of all active tasks — downloads, uploads, extractions, archives, seeding, cloning, and queue. Includes Next/Previous buttons to page through tasks.
+  </Card>
+  <Card title="/sel" icon="list-check">
+    Open the file selector for a running torrent or NZB task to choose which files to download or skip. Requires `BASE_URL` to be set.
+  </Card>
+  <Card title="/cancel or /c" icon="xmark">
+    Cancel a specific task. Use by replying to the task's command message, or pass the GID directly: `/cancel GID`.
+  </Card>
+  <Card title="/cancelall" icon="xmarks-lines">
+    Show buttons to cancel all tasks of a chosen status (Downloading, Uploading, Seeding, Splitting, Cloning, Extracting, Archiving, Queued, and more) or cancel everything at once.
+  </Card>
+  <Card title="/forcestart or /fs" icon="forward-fast">
+    Force a queued task out of the queue. Pass `fd` to force only download, `fu` to force only upload, or neither to force both. Usage: `/forcestart GID fu` or reply to the task message.
+  </Card>
+</CardGroup>
+
+## Search commands
+
+<CardGroup cols={2}>
+  <Card title="/search" icon="magnifying-glass">
+    Search for torrents via the configured `SEARCH_API_LINK` or installed qBittorrent search plugins. Results are published to Telegraph with magnet link buttons.
+  </Card>
+  <Card title="/nzbsearch" icon="newspaper">
+    Search for NZB files via nzbhydra2 (`HYDRA_IP` and `HYDRA_API_KEY` required). Returns results as a Telegraph page. Example: `/nzbsearch movie title`.
+  </Card>
+</CardGroup>
+
+## Settings commands
+
+<CardGroup cols={2}>
+  <Card title="/usetting or /us" icon="user-gear">
+    Open your personal settings panel. Configure leech options (split size, dump chat, filename prefix, thumbnail layout), rclone config, Google Drive credentials, and more — all via inline buttons.
+  </Card>
+  <Card title="/bsetting or /bs" icon="gear">
+    Open the bot settings panel (admin/owner only). Manage config variables, private files, qBittorrent settings, Aria2c settings, SABnzbd settings, and JDownloader sync — all via inline buttons.
+  </Card>
+</CardGroup>
+
+## Other commands
+
+<CardGroup cols={2}>
+  <Card title="/rss" icon="rss">
+    Open the RSS menu. Add, list, pause, resume, and delete RSS feed subscriptions. Each subscription can have a download command and title filters attached.
+  </Card>
+  <Card title="/stats" icon="microchip">
+    Display resource usage: bot uptime, OS uptime, CPU usage per core, RAM, swap, disk, network I/O, and versions of aria2, qBittorrent, SABnzbd, rclone, yt-dlp, ffmpeg, 7z, and Python.
+  </Card>
+  <Card title="/ping" icon="signal">
+    Check that the bot is alive and responsive.
+  </Card>
+  <Card title="/help" icon="circle-question">
+    List all commands with their descriptions.
+  </Card>
+</CardGroup>
+
+## Task flags
+
+All mirror and leech commands accept optional flags that override global and user settings for that specific task. Flags follow the command and link on the same line.
+
+```text
+/mirror https://example.com/file.zip -n my_file -z -up rcl
+```
+
+<AccordionGroup>
+  <Accordion title="Output format flags">
+    | Flag | Description |
+    |------|-------------|
+    | `-doc` | Upload the file as a Telegram document instead of media. |
+    | `-med` | Upload the file as Telegram media (photo, video, audio) instead of a document. |
+    | `-n name` | Set a custom name for the downloaded file or folder. For files, include the extension unless using yt-dlp. |
+    | `-t path` | Use a specific thumbnail image for the leeched file. Provide a local path or a Telegram file link. |
+  </Accordion>
+
+  <Accordion title="Archive and extraction flags">
+    | Flag | Description |
+    |------|-------------|
+    | `-z` | Zip the downloaded content before uploading. Add a password after the flag: `-z password`. |
+    | `-e` | Extract the downloaded archive before uploading. Add a password after the flag: `-e password`. |
+    | `-j` | Join split files that were previously split with the Linux `split` package before extracting or uploading. |
+  </Accordion>
+
+  <Accordion title="Upload destination flags">
+    | Flag | Description |
+    |------|-------------|
+    | `-up destination` | Override the upload destination for this task. Accepts `gd` (upload to `GDRIVE_ID`), `rc` (upload to `RCLONE_PATH`), `rcl` (select rclone path interactively), or a full rclone path such as `remote:folder` or `mrcc:remote:folder` for a user rclone config. |
+    | `-rcf flags` | Pass extra rclone flags for this task. Format: `--key:value\|--key\|--key:value`. |
+    | `-id drive_id` | Override the Google Drive folder or Team Drive ID for this task's upload. |
+    | `-index url` | Override the index URL associated with the upload destination for this task. |
+    | `-sa` | Force the use of service accounts for this task's Google Drive upload. |
+  </Accordion>
+
+  <Accordion title="Torrent and download flags">
+    | Flag | Description |
+    |------|-------------|
+    | `-s` | Open the file selector for torrents and NZB tasks before the download starts. Requires `BASE_URL`. |
+    | `-d ratio:time` | Seed after download. Optionally specify a target ratio and seeding time: `-d 2.0:60` seeds to ratio 2.0 or for 60 minutes. Using `-d` alone applies global seeding options. |
+  </Accordion>
+
+  <Accordion title="Multi-task and bulk flags">
+    | Flag | Description |
+    |------|-------------|
+    | `-b start:end` | Bulk download mode. Process multiple links from a Telegram `.txt` file or a newline-separated text message. Optionally specify start and end line numbers: `-b 2:5`. |
+    | `-i count` | Number of tasks to run in sequence using the same command. Used with multi-link workflows. |
+    | `-m folder_name` | Upload multiple tasks into the same directory. All tasks in the same group sharing the same `-m` value are collected into one folder before upload. |
+  </Accordion>
+
+  <Accordion title="Media processing flags">
+    | Flag | Description |
+    |------|-------------|
+    | `-sv` | Generate a sample video from the downloaded file before uploading. |
+    | `-ss` | Generate screenshots from the downloaded video before uploading. |
+    | `-ff key` | Execute a pre-configured ffmpeg command after download. The value is the key from the `FFMPEG_CMDS` dictionary — for example, `-ff subtitle` or `-ff convert`. |
+    | `-ca codec` | Convert downloaded audio to the specified codec/format. Use `+` to limit to specific extensions, `-` to exclude: `-ca mp3 + flac ogg` or `-ca mp3 - wav`. |
+    | `-cv codec` | Convert downloaded video to the specified codec/format. Same `+`/`-` filter syntax as `-ca`. |
+    | `-ns pattern` | Apply name substitution rules to rename files before uploading. Pattern format: `word/replacement` or `word/replacement/s` for case-sensitive. |
+  </Accordion>
+
+  <Accordion title="Queue and priority flags">
+    | Flag | Description |
+    |------|-------------|
+    | `-f` | Force start: bypass the queue and start both download and upload immediately. |
+    | `-fd` | Force download only: bypass the download queue but still respect the upload queue. |
+    | `-fu` | Force upload only: bypass the upload queue but still respect the download queue. |
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+  Flags can be combined freely on a single command. For example, `/leech https://example.com/archive.zip -e -n clean_name -up rcl` extracts the archive, renames it, and lets you pick the rclone destination interactively.
+</Tip>

@@ -1,0 +1,180 @@
+---
+title: "Download from Streaming Sites with yt-dlp and gallery-dl"
+description: "Use yt-dlp for YouTube and streaming sites or gallery-dl for image galleries — with quality selection, cookies, netrc auth, and custom per-task options."
+---
+
+MLTB integrates both **yt-dlp** and **gallery-dl** to download content from video streaming platforms, image galleries, and social media sites. yt-dlp handles video and audio downloads with interactive quality selection and format conversion, while gallery-dl specializes in downloading image collections, galleries, and media from hundreds of supported sites.
+
+## yt-dlp
+
+### Commands
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `/ytdl` | `/y` | Download via yt-dlp and mirror to cloud storage. |
+| `/ytdlleech` | `/yl` | Download via yt-dlp and leech to Telegram. |
+
+### Quality selection
+
+When you send a `/ytdl` or `/ytdlleech` command without a pre-configured format, the bot fetches available formats from the URL and presents a button menu to choose the quality.
+
+For **single videos**, the menu shows all available resolutions and codecs with approximate file sizes. For **playlists**, you choose from standard height options (144p through 2160p) in MP4 or WebM containers.
+
+Available quality options include:
+
+- Resolution buttons (e.g., `1080p-mp4`, `720p-webm`) with bitrate sub-menus when multiple bitrates exist
+- **Best Video** — selects the highest quality video with best audio
+- **Best Audio** — selects the best available audio stream only
+- **MP3** — converts to MP3 at 64K, 128K, or 320K bitrate
+- **Audio Formats** — choose from aac, alac, flac, m4a, opus, vorbis, or wav, with quality level 0–10
+
+The quality menu has a 120-second timeout. If no selection is made, the task is cancelled.
+
+### Custom yt-dlp options
+
+You can pass yt-dlp options at three levels, in order of priority:
+
+1. **Per-task** via the `-opt` flag
+2. **Per-user** via `/usetting` (stored in the database)
+3. **Global** via `YT_DLP_OPTIONS` in config
+
+Options must be a Python dict. All keys from the [yt-dlp `YoutubeDL` option set](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/YoutubeDL.py#L184) are supported.
+
+```text
+/ytdl https://youtube.com/watch?v=... -opt {"format": "bv*[height<=720]+ba", "writesubtitles": True}
+```
+
+Global config example:
+
+```python
+YT_DLP_OPTIONS = {
+    "format": "bv*+mergeall[vcodec=none]",
+    "nocheckcertificate": True,
+    "playliststart": 1,
+    "fragment_retries": float("inf"),
+    "live_from_start": True,
+    "postprocessor_args": {"ffmpeg": ["-threads", "4"]},
+}
+```
+
+If `format` is set in options and does not start with `ba/b-` (an audio selector), it is used as the pre-selected quality and the quality menu is skipped.
+
+### yt-dlp flags (mirror/leech)
+
+All standard mirror and leech flags work with `/ytdl` and `/ytdlleech`. Additional yt-dlp-specific behaviour:
+
+| Flag | Description |
+|------|-------------|
+| `-opt` | Per-task dict of yt-dlp options. Overrides user and global options. |
+| `-s` | Force the quality selection button menu to appear, even if a default format is set via `YT_DLP_OPTIONS`. |
+| `-n` | Custom filename. For yt-dlp downloads, the file extension is added automatically — you do not need to include it. |
+| `-z` | Zip the downloaded files before upload. |
+| `-up` | Upload destination override. |
+| `-rcf` | Rclone flags for upload. |
+
+### Netrc authentication
+
+Create a `.netrc` file in the bot's root directory to authenticate with sites that require credentials:
+
+```text
+machine youtube login myaccount@gmail.com password mypassword
+machine twitch login myusername password mypassword
+```
+
+The host (`machine`) value is the extractor name as used by yt-dlp (e.g., `youtube`, `twitch`, `instagram`). Multiple accounts on separate lines are supported.
+
+<Tip>
+  Netrc is configured as a global option. Set `"usenetrc": True` in `YT_DLP_OPTIONS` or ensure it is enabled in bot settings.
+</Tip>
+
+### Cookies support
+
+For sites that require browser session cookies (such as YouTube age-restricted videos or members-only content), place a `cookies.txt` file in the bot's root directory.
+
+<Warning>
+  Export your `cookies.txt` from an incognito/private browser tab. Cookies exported from a regular session may include tokens that expire or get invalidated when used from a different IP.
+</Warning>
+
+The bot passes `"cookiefile": "cookies.txt"` to yt-dlp automatically when the file is present.
+
+### Thumbnail embedding
+
+When downloading video files, yt-dlp embeds the original video thumbnail into the downloaded file automatically. For leech tasks, the thumbnail is also sent alongside the uploaded file to Telegram.
+
+### Audio format support
+
+yt-dlp can download and convert to these audio formats via the quality menu:
+
+- `aac`, `alac`, `flac`, `m4a`, `opus`, `vorbis`, `wav`
+- `mp3` at 64K, 128K, or 320K
+
+Quality level 0 is best, 10 is worst (for lossy formats).
+
+---
+
+## gallery-dl
+
+### Commands
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `/gallerydl` | `/gdl` | Download via gallery-dl and mirror to cloud storage. |
+| `/gallerydlleech` | `/gdlleech` | Download via gallery-dl and leech to Telegram. |
+
+### Supported sites
+
+gallery-dl supports hundreds of sites including image boards, art communities, social platforms, and manga/comic hosts. The bot validates whether a given URL is supported before starting the download. If the URL is not recognised by gallery-dl's extractor registry, the task is rejected with a "not supported" error.
+
+Check the [gallery-dl supported sites list](https://github.com/mikf/gallery-dl/blob/master/docs/supportedsites.md) for the full catalogue.
+
+### Custom gallery-dl options
+
+Like yt-dlp, gallery-dl options can be set at three levels:
+
+1. **Per-task** via the `-opt` flag
+2. **Per-user** via `/usetting` (stored in the database)
+3. **Global** via `GALLERY_DL_OPTIONS` in config
+
+Options must be a Python dict:
+
+```text
+/gallerydl https://example.com/gallery -opt {"sleep-request": 1.5, "filename": "{title}_{num:>03}.{extension}"}
+```
+
+Global config example:
+
+```python
+GALLERY_DL_OPTIONS = {
+    "sleep-request": 1.0,
+    "retries": 5,
+}
+```
+
+### gallery-dl flags
+
+All standard mirror and leech flags work with gallery-dl commands:
+
+| Flag | Description |
+|------|-------------|
+| `-opt` | Per-task dict of gallery-dl options. |
+| `-n` | Custom folder name for the downloaded gallery. |
+| `-z` | Zip the downloaded gallery before upload. |
+| `-up` | Upload destination override. |
+| `-rcf` | Rclone flags for upload. |
+| `-b` | Bulk download from a `.txt` file with one URL per line. |
+
+### Cookies and config files
+
+gallery-dl supports authentication through cookies and config files. Upload these via `/usetting` as private files or place them in the bot's working directory before deployment.
+
+A `gallery-dl.conf` file in the bot root is read automatically by gallery-dl. For sites requiring browser session cookies, export a `cookies.txt` file and reference it in your gallery-dl options:
+
+```python
+GALLERY_DL_OPTIONS = {
+    "cookies": "cookies.txt",
+}
+```
+
+<Note>
+  Per-user `GALLERY_DL_OPTIONS` stored via `/usetting` take precedence over the global `GALLERY_DL_OPTIONS` config value. Per-task `-opt` values take precedence over both.
+</Note>

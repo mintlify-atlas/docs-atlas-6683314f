@@ -1,0 +1,188 @@
+---
+title: "Admin and Owner Commands: Shell, Auth, Settings, Restart"
+description: "Admin and owner-only commands for Mirror-Leech Bot: bot settings, shell execution, authorization, restart, logs, stats, and multi-instance CMD_SUFFIX setup."
+---
+
+Mirror-Leech Bot divides access into three tiers: the owner (set via `OWNER_ID`), sudo users (set via `SUDO_USERS`), and authorized users/chats (set via `AUTHORIZED_CHATS`). Most commands on this page require sudo or owner access. Shell and executor commands are restricted to the owner only.
+
+## Bot settings — `/bsetting` or `/bs`
+
+The `/bsetting` command opens an interactive inline-button menu that lets you view and edit every bot-level configuration variable without restarting. It is available to the owner and sudo users.
+
+When you send `/bsetting`, the bot replies with a **Bot Settings** panel containing the following buttons:
+
+- **Config Variables** — Browse and edit all configuration variables stored in the database.
+- **Private Files** — Upload or replace private files such as `rclone.conf`, `token.pickle`, and `accounts.zip` without redeploying.
+- **Qbit Settings** — View and edit qBittorrent options. Changes are written to the in-memory qBittorrent configuration.
+- **Aria2c Settings** — View and edit Aria2c global options.
+- **Sabnzbd Settings** — View and edit SABnzbd options, including a **Servers** sub-menu to add, edit, or remove usenet servers.
+- **JDownloader Sync** — Push the current JDownloader configuration from the database into the running JDownloader instance.
+
+<Note>
+  After editing qBittorrent or SABnzbd settings through the web UI directly (ports 8090 and 8070 respectively), click the **Qbit Settings** or **Sabnzbd Settings** sync button in `/bsetting` to write those changes back to the database so they persist across restarts.
+</Note>
+
+## Authorization — `/auth` and `/unauth`
+
+The `/auth` command grants a user or chat access to the bot. The `/unauth` command revokes it. Both commands are available to the owner and sudo users.
+
+**Usage:**
+
+```text
+/auth user_id
+/auth chat_id
+/unauth user_id
+/unauth chat_id
+```
+
+For chats with Telegram topics (forum supergroups), you can authorize a specific topic rather than the whole chat by using the `chat_id|thread_id` format:
+
+```text
+/auth -100XXXXXXXXXXX|10
+```
+
+This restricts bot usage in that chat to the specified topic thread only. Multiple entries are separated by spaces in `AUTHORIZED_CHATS` in `config.py`.
+
+<Tip>
+  To pre-authorize chats before deployment, add their IDs to `AUTHORIZED_CHATS` in `config.py`. The format is the same as the runtime `/auth` command: space-separated IDs, with optional `|thread_id` for topic-scoped authorization. Example: `-100XXXXXXXXXXX -100XXXXXXXXXXX|10 -100XXXXXXXXXXX|10|12`.
+</Tip>
+
+## Shell execution — `/shell`
+
+The `/shell` command runs an arbitrary shell command on the host system and returns stdout and stderr. It is restricted to the **owner only**.
+
+**Usage:**
+
+```text
+/shell ls -la /app
+/shell df -h
+```
+
+If the combined output exceeds 3000 characters, the bot sends it as a `shell_output.txt` file instead of a text message. Both stdout and stderr are captured and labeled separately in the reply.
+
+<Warning>
+  `/shell` gives unrestricted access to the host system. Never grant bot ownership to an untrusted account, and do not expose `OWNER_ID` to others.
+</Warning>
+
+## Python executors — `/aexec` and `/exec`
+
+These commands evaluate Python code directly in the bot's runtime. They are restricted to the **owner only**.
+
+| Command | Description |
+|---------|-------------|
+| `/aexec` | Execute an asynchronous Python function (uses `await`). Useful for calling bot internals that are async. |
+| `/exec` | Execute a synchronous Python function. Useful for quick one-off expressions or inspecting state. |
+
+**Usage:**
+
+```text
+/aexec return await bot.get_me()
+/exec return Config.OWNER_ID
+```
+
+Local variables persist between `/aexec` and `/exec` calls within the same session. Use `/clearlocals` to reset them.
+
+## Clear exec locals — `/clearlocals`
+
+Clears the local variable scope shared between `/aexec` and `/exec` calls. Run this after a session of executor commands to avoid stale state.
+
+```text
+/clearlocals
+```
+
+## Restart — `/restart`
+
+Restarts the bot process. If `UPSTREAM_REPO` is configured, the bot pulls the latest code from that repository before restarting, making this the standard way to deploy updates without rebuilding the Docker image.
+
+```text
+/restart
+```
+
+<Note>
+  If `INCOMPLETE_TASK_NOTIFIER` is enabled and a database is connected, the bot will notify you about any tasks that were interrupted by the restart once it comes back online.
+</Note>
+
+## Log — `/log`
+
+Sends the current bot log file as a Telegram document. Useful for debugging errors without shell access.
+
+```text
+/log
+```
+
+## Stats — `/stats`
+
+Displays a snapshot of resource usage on the host system. Available to all authorized users.
+
+The stats message includes:
+
+- **Commit date** — the last git commit date from `UPSTREAM_REPO` (or "No UPSTREAM_REPO" if not set)
+- **Bot uptime** and **OS uptime**
+- **Disk** — total, used, and free space
+- **Network** — cumulative upload and download bytes since boot
+- **CPU** — overall percentage and per-core percentages
+- **RAM** — usage percentage, total, free, and used
+- **SWAP** — total and usage percentage
+- **Package versions** — aria2, qBittorrent, SABnzbd+, rclone, yt-dlp, ffmpeg, 7z, and Python
+
+## Ping — `/ping`
+
+Checks that the bot is alive and measures its response latency. Available to all authorized users.
+
+```text
+/ping
+```
+
+## Multi-instance configuration — `CMD_SUFFIX`
+
+When running multiple bot instances from the same Telegram account or in the same chat, set a unique `CMD_SUFFIX` for each instance in `config.py`:
+
+```python config.py
+CMD_SUFFIX = "1"
+```
+
+With `CMD_SUFFIX = "1"`, every command gets the suffix appended: `/mirror1`, `/leech1`, `/bsetting1`, `/shell1`, and so on. This prevents command collisions between instances and allows users to direct tasks to a specific bot.
+
+<Note>
+  Remember to register the suffixed command list with [@BotFather](https://t.me/BotFather) using `/setcommands` for each instance separately.
+</Note>
+
+## Access control reference
+
+<AccordionGroup>
+  <Accordion title="AUTHORIZED_CHATS">
+    A space-separated list of user IDs and chat IDs that are permitted to use the bot. Set in `config.py` or via bot settings.
+
+    ```python config.py
+    AUTHORIZED_CHATS = "-100XXXXXXXXXXX -100XXXXXXXXXXX|10 987654321"
+    ```
+
+    - A bare negative integer (e.g., `-100XXXXXXXXXXX`) authorizes the entire group or channel.
+    - `chat_id|thread_id` (e.g., `-100XXXXXXXXXXX|10`) restricts authorization to a specific topic in a forum supergroup.
+    - Multiple thread IDs for the same chat are listed as separate entries: `-100XXXXXXXXXXX|10 -100XXXXXXXXXXX|12`.
+    - A positive integer authorizes a specific user by their Telegram user ID.
+
+    Runtime changes via `/auth` and `/unauth` take effect immediately and are written to the database if one is configured.
+  </Accordion>
+
+  <Accordion title="SUDO_USERS">
+    A space-separated list of Telegram user IDs that have sudo-level access. Sudo users can run admin commands such as `/bsetting`, `/auth`, `/unauth`, `/log`, and `/restart`, and can cancel or force-start any user's tasks.
+
+    ```python config.py
+    SUDO_USERS = "123456789 987654321"
+    ```
+
+    Sudo users cannot run owner-only commands such as `/shell`, `/aexec`, and `/exec`.
+  </Accordion>
+
+  <Accordion title="Owner-only commands">
+    The following commands are restricted exclusively to the user whose ID matches `OWNER_ID`:
+
+    - `/shell` — Run arbitrary shell commands
+    - `/aexec` — Execute async Python code
+    - `/exec` — Execute sync Python code
+    - `/clearlocals` — Clear executor local scope
+
+    The owner also implicitly has all sudo permissions.
+  </Accordion>
+</AccordionGroup>

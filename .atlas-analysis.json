@@ -1,0 +1,108 @@
+{
+  "projectType": "saas",
+  "projectName": "Mirror-Leech Telegram Bot",
+  "projectDescription": "A feature-rich Telegram bot for mirroring and leeching files from torrents, direct links, Google Drive, yt-dlp sites, and more to Google Drive, Telegram, or any rclone-supported cloud.",
+  "theme": "aspen",
+  "primaryColor": "#26a5e4",
+  "lightColor": "#6fc3ed",
+  "darkColor": "#4c4c4c",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "deployment"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/required-settings",
+              "configuration/optional-settings",
+              "configuration/upload-settings",
+              "configuration/download-engines",
+              "configuration/leech-settings"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/mirror-leech",
+              "features/google-drive",
+              "features/rclone",
+              "features/torrent-nzb",
+              "features/yt-dlp-gallery-dl"
+            ]
+          },
+          {
+            "group": "Advanced Guides",
+            "pages": [
+              "guides/service-accounts",
+              "guides/rclone-setup",
+              "guides/rss-feed",
+              "guides/ffmpeg-name-substitution"
+            ]
+          },
+          {
+            "group": "Bot Commands",
+            "pages": [
+              "commands/overview",
+              "commands/admin-commands"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Mirror/leech from torrents (qBittorrent, Aria2c), NZB (SABnzbd), direct links, Telegram, Google Drive, and yt-dlp/gallery-dl/JDownloader supported sites",
+    "Upload to Google Drive, Telegram cloud, or any rclone-supported cloud storage",
+    "Comprehensive bot settings and user settings via Telegram inline buttons",
+    "MongoDB-backed persistence for bot/user settings, RSS feeds, and incomplete tasks",
+    "Torrent and NZB file selection, seeding with ratio/time limits",
+    "RSS feed monitoring with title filters and auto-download commands",
+    "Archive extraction/compression (7z, zip with password support)",
+    "FFmpeg post-processing with custom commands and name substitution",
+    "Service Account rotation for Google Drive to bypass upload limits",
+    "Queue system for parallel download/upload task management",
+    "Docker-based deployment with multi-arch support (amd64, arm64, arm/v7)"
+  ],
+  "publicApiSurface": [
+    "/mirror - Mirror files to cloud storage",
+    "/qbmirror - Mirror torrent via qBittorrent",
+    "/jdmirror - Mirror via JDownloader",
+    "/nzbmirror - Mirror via SABnzbd",
+    "/ytdl - Mirror yt-dlp supported links",
+    "/gallerydl - Mirror via gallery-dl",
+    "/leech - Upload files to Telegram",
+    "/qbleech - Leech torrent via qBittorrent",
+    "/jdleech - Leech via JDownloader",
+    "/nzbleech - Leech via SABnzbd",
+    "/ytdlleech - Leech yt-dlp supported links",
+    "/gallerydlleech - Leech via gallery-dl",
+    "/clone - Clone files/folders in Google Drive",
+    "/count - Count Google Drive files/folders",
+    "/del - Delete files/folders from Google Drive",
+    "/list - Search files in Google Drive",
+    "/search - Search torrents via API",
+    "/nzbsearch - Search for NZB files",
+    "/status - View active task status",
+    "/sel - Select files from torrent",
+    "/rss - Manage RSS feeds",
+    "/cancel - Cancel a task",
+    "/cancelall - Cancel all tasks",
+    "/forcestart - Force start a queued task",
+    "/usetting - User settings",
+    "/bsetting - Bot settings",
+    "/shell - Run shell commands (owner only)",
+    "/restart - Restart the bot (owner only)",
+    "/stats - Bot usage statistics",
+    "/auth - Authorize a user or chat",
+    "/unauth - Unauthorize a user or chat"
+  ]
+}

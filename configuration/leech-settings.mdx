@@ -1,0 +1,160 @@
+---
+title: "Leech Settings: Configure Telegram Uploads and RSS Feeds"
+description: "Control how the bot uploads files to Telegram: split size, file type, media groups, dump chats, thumbnail layouts, session mode, and RSS feed polling."
+---
+
+Leech mode uploads downloaded content directly to Telegram rather than a cloud storage destination. These settings control how files are split, named, grouped, and routed to specific chats or topics. RSS feed automation settings are also covered here, since RSS-triggered tasks commonly use leech mode.
+
+## Split and file format
+
+<ParamField path="LEECH_SPLIT_SIZE" type="integer" default="0">
+  Maximum size in bytes for each split part when a file exceeds Telegram's upload limit. A value of `0` uses the default, which is approximately 2 GB (2000 MiB) for standard accounts and approximately 4 GB (4000 MiB) for Telegram Premium accounts.
+
+  ```python
+  LEECH_SPLIT_SIZE = 2097152000   # ~2 GB in bytes
+  ```
+</ParamField>
+
+<ParamField path="AS_DOCUMENT" type="boolean" default="False">
+  When `True`, all files are uploaded as Telegram document types (generic file) rather than as media (photo, video, audio). Documents preserve the original filename and are not compressed by Telegram. Defaults to `False` (upload as media).
+</ParamField>
+
+<ParamField path="EQUAL_SPLITS" type="boolean" default="False">
+  When `True`, files larger than `LEECH_SPLIT_SIZE` are split into equal-sized parts rather than splitting at exactly the size boundary. This can produce more uniform part sizes.
+
+  <Warning>
+    Equal splits are not compatible with the zip compression command. Do not combine `EQUAL_SPLITS = True` with zip tasks.
+  </Warning>
+</ParamField>
+
+<ParamField path="MEDIA_GROUP" type="boolean" default="False">
+  When `True`, split file parts are sent as a Telegram media group so they appear together in a single grouped message in the chat. Defaults to `False`.
+</ParamField>
+
+## Session and hybrid mode
+
+<ParamField path="USER_TRANSMISSION" type="boolean" default="False">
+  When `True`, uploads and downloads use the user session (`USER_SESSION_STRING`) instead of the bot account. This enables Telegram Premium upload limits. Only works in supergroups, not in private messages.
+</ParamField>
+
+<ParamField path="HYBRID_LEECH" type="boolean" default="False">
+  When `True`, the bot automatically switches between the bot session and the user session based on file size. Files within the bot's limit use the bot session; larger files use the user session. Only works in supergroups.
+
+  <Note>
+    Both `USER_TRANSMISSION` and `HYBRID_LEECH` require `USER_SESSION_STRING` to be set.
+  </Note>
+</ParamField>
+
+## Filename and prefix
+
+<ParamField path="LEECH_FILENAME_PREFIX" type="string" default='""'>
+  A string prepended to every filename before it is uploaded. Useful for branding or categorisation.
+
+  ```python
+  LEECH_FILENAME_PREFIX = "[MLTB] "
+  # Result: "[MLTB] Movie.Name.2024.mkv"
+  ```
+</ParamField>
+
+## Dump chats
+
+<ParamField path="LEECH_DUMP_CHAT" type="string" default='""'>
+  The destination chat where all leeched files are uploaded. Accepts a channel or supergroup ID (prefixed with `-100`), a username, a topic within a chat (`chat_id|thread_id`), or `pm` for the owner's private messages.
+
+  ```python
+  # By numeric ID
+  LEECH_DUMP_CHAT = "-100123456789"
+
+  # By username
+  LEECH_DUMP_CHAT = "@mychannel"
+
+  # Specific topic in a supergroup
+  LEECH_DUMP_CHAT = "-100123456789|10"
+
+  # To owner's private messages
+  LEECH_DUMP_CHAT = "pm"
+
+  # Username with specific topic
+  LEECH_DUMP_CHAT = "@mychannel|10"
+  ```
+</ParamField>
+
+<ParamField path="CLONE_DUMP_CHATS" type="string" default='""'>
+  A list (or single value) of destinations to which cloned files are forwarded. Accepts the same formats as `LEECH_DUMP_CHAT`. When providing a list with `chat_id|thread_id` combinations, wrap the entry in quotes.
+
+  ```python
+  # Single value
+  CLONE_DUMP_CHATS = "-100123456789"
+
+  # Single value with topic
+  CLONE_DUMP_CHATS = "-100123456789|6"
+
+  # Username
+  CLONE_DUMP_CHATS = "@username"
+
+  # Private messages
+  CLONE_DUMP_CHATS = "pm"
+
+  # List of multiple destinations
+  CLONE_DUMP_CHATS = ["pm", -100123456789, "@username", "@username|8", "-100987654321|2"]
+  ```
+
+  <Note>
+    Wrap any entry that includes a `thread_id` (`chat_id|thread_id`) in quotation marks when it appears inside a list.
+  </Note>
+</ParamField>
+
+## Thumbnail and file links
+
+<ParamField path="THUMBNAIL_LAYOUT" type="string" default='""'>
+  Defines a grid layout for composite thumbnails when multiple images are combined into a single thumbnail. Specify as `widthxheight` using the number of images per row and column.
+
+  ```python
+  THUMBNAIL_LAYOUT = "2x2"   # 4 images in a 2×2 grid
+  THUMBNAIL_LAYOUT = "3x3"   # 9 images in a 3×3 grid
+  THUMBNAIL_LAYOUT = "2x4"   # 8 images in a 2 column × 4 row grid
+  ```
+</ParamField>
+
+<ParamField path="FILES_LINKS" type="boolean" default="False">
+  When `True`, after a leech task completes the bot sends the Telegram file links for each uploaded file back to the chat where the leech command was issued.
+</ParamField>
+
+## RSS feed settings
+
+RSS subscriptions poll external feeds and automatically trigger download tasks for new items. The following variables control polling frequency, output destination, and item filtering.
+
+<ParamField path="RSS_DELAY" type="integer" default="600">
+  Interval in seconds between RSS feed refresh cycles. The minimum recommended value is `600` seconds (10 minutes) to avoid hammering feed servers.
+
+  ```python
+  RSS_DELAY = 900  # check every 15 minutes
+  ```
+</ParamField>
+
+<ParamField path="RSS_CHAT" type="string" default='""'>
+  The chat where RSS feed notifications and auto-triggered download results are posted. The bot must be a member of this chat.
+
+  When a feed subscription includes a command (e.g., `-c ql -doc`), downloads start automatically and the results are posted here. Without a command, only feed metadata (name, link, size) is posted.
+
+  **Setup:** Run `/rss` in the desired chat and click **Use This Chat** (sudo only). This auto-detects the chat ID and topic. For channels, set the chat ID manually via config, environment variable, or bot settings using the format:
+
+  ```
+  ID
+  USERNAME
+  ID|TOPIC_ID
+  USERNAME|TOPIC_ID
+  ```
+
+  <Warning>
+    Without `DATABASE_URL`, any RSS items received while the bot is offline will be missed and not replayed after restart.
+  </Warning>
+</ParamField>
+
+<ParamField path="RSS_SIZE_LIMIT" type="integer" default="0">
+  Maximum item size in bytes. Items larger than this value are skipped. A value of `0` means no size limit is applied.
+
+  ```python
+  RSS_SIZE_LIMIT = 10737418240  # skip items larger than 10 GB
+  ```
+</ParamField>

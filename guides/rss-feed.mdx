@@ -1,0 +1,173 @@
+---
+title: "RSS Feed Monitoring: Automate File Downloads with MLTB"
+description: "Configure MLTB to poll RSS feeds on a schedule, filter items by title, and automatically trigger mirror or leech commands when new entries appear."
+---
+
+MLTB's RSS module polls any number of user-subscribed RSS feeds at a configurable interval. When a new item appears in a feed, the bot can either post the item's name and link to a designated chat, or automatically start a download using a command you configure per subscription. This makes it straightforward to automate downloading new torrent releases, podcast episodes, or any other regularly updated RSS source.
+
+---
+
+## Required configuration
+
+Three config variables control global RSS behavior:
+
+```python
+RSS_DELAY      = 600   # Poll interval in seconds (default: 600, recommended minimum: 600)
+RSS_CHAT       = ""    # Chat ID (or USERNAME, or ID|TOPIC_ID) where results are posted
+RSS_SIZE_LIMIT = 0     # Skip items larger than this size in bytes (0 = no limit)
+```
+
+<AccordionGroup>
+  <Accordion title="RSS_DELAY">
+    How often, in seconds, the bot checks all active subscriptions for new items. The default is `600` seconds (10 minutes). Setting this too low may cause the bot to miss items if the feed updates faster than the scheduler can process them.
+  </Accordion>
+  <Accordion title="RSS_CHAT">
+    The chat where the bot posts feed notifications and starts auto-downloads. The bot must be a member of this chat. Accepted formats:
+
+    ```
+    -100XXXXXXXXXXX
+    -100XXXXXXXXXXX|10
+    @channelUsername
+    @channelUsername|10
+    ```
+
+    The number after `|` is the topic (thread) ID for forum-style supergroups.
+  </Accordion>
+  <Accordion title="RSS_SIZE_LIMIT">
+    Items whose parsed size exceeds this value (in bytes) are skipped when a download command is configured. Set to `0` to disable the limit.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Set up RSS_CHAT
+
+The easiest way to set `RSS_CHAT` is from inside the target chat itself:
+
+<Steps>
+  <Step title="Run /rss in the desired chat">
+    In the group, channel, or topic where you want feed results to appear, send the `/rss` command. The bot opens the RSS menu.
+  </Step>
+  <Step title="Click Use This Chat">
+    In the RSS menu, tap the **Use This Chat** button (visible to sudo users only). The bot automatically detects the chat ID and topic ID and saves them to `RSS_CHAT`.
+  </Step>
+</Steps>
+
+<Note>
+  **Use This Chat** is only available to sudo users. For channels, set `RSS_CHAT` manually in `config.py`, environment variables, or bot settings, using the format `ID`, `USERNAME`, `ID|TOPIC_ID`, or `USERNAME|TOPIC_ID`.
+</Note>
+
+---
+
+## Managing feed subscriptions
+
+All feed management is done through the `/rss` command, which opens a button menu. From that menu you can subscribe, list, pause, resume, edit, and unsubscribe from feeds.
+
+### Subscribe to a feed
+
+Click **Subscribe** and send a message in this format:
+
+```
+Title FeedURL -c command -inf includeFilter -exf excludeFilter -stv true/false
+```
+
+| Argument | Description |
+|---|---|
+| `Title` | A unique label for this subscription (no spaces) |
+| `FeedURL` | The RSS feed URL |
+| `-c` | Bot command to run automatically on new items (e.g., `ql -doc`) |
+| `-inf` | Include filter: only process items whose title matches |
+| `-exf` | Exclude filter: skip items whose title matches |
+| `-stv` | Sensitive case matching for filters (`true` or `false`) |
+
+**Example:**
+
+```
+MyShow https://example.com/feed.rss -c ql -doc -inf 1080 or 720 -exf HDTV
+```
+
+### Title filters
+
+Include (`-inf`) and exclude (`-exf`) filters match against item titles. Separate multiple required words with a space, and separate alternative word groups with `|`.
+
+```
+-inf 1080 or 720|BluRay
+```
+
+This matches items that contain ("1080" or "720") **and** contain "BluRay". The `or` keyword makes terms within a group alternatives; the `|` separator creates a second required group.
+
+When `-stv true` is set, filter matching is case-sensitive.
+
+### Edit a feed
+
+Click **Edit** and send one or more lines, each starting with the feed title followed by the arguments to change:
+
+```
+Title1 -c mirror -up remote:path/subdir -exf none -inf 1080 or 720 -stv true
+Title2 -c none -inf none -stv false
+```
+
+Only the arguments you include are updated. Use `none` to clear a filter or command.
+
+### Pause and resume feeds
+
+Click **Pause** or **Resume** and send one or more feed titles separated by spaces. The bot pauses or resumes monitoring for those feeds only.
+
+---
+
+## Sudo controls
+
+Sudo users have additional buttons in the `/rss` menu:
+
+<CardGroup cols={2}>
+  <Card title="All Subscriptions" icon="list">
+    View a paginated list of every feed subscribed by any user.
+  </Card>
+  <Card title="Pause All / Resume All" icon="circle-pause">
+    Pause or resume all active subscriptions across all users.
+  </Card>
+  <Card title="Unsubscribe All" icon="trash">
+    Remove every subscription from every user.
+  </Card>
+  <Card title="Delete User" icon="user-minus">
+    Remove all subscriptions belonging to a specific user ID.
+  </Card>
+</CardGroup>
+
+Sudo users can also pause, resume, edit, and unsubscribe feeds belonging to other users by providing those feed titles in the relevant input prompts.
+
+---
+
+## Auto-download with a command
+
+When you configure a `-c` command for a subscription, the bot automatically starts a download for every new item that passes the filters. The command is sent as if the subscribed user had typed it in `RSS_CHAT`.
+
+**Example subscription with a command:**
+
+```
+LinuxISOs https://example.com/linux-rss.xml -c mirror -up myremote:isos
+```
+
+When a new item appears, the bot effectively sends:
+
+```
+/mirror <item_url> -up myremote:isos
+```
+
+to `RSS_CHAT` and executes it.
+
+<Tip>
+  Use any valid bot command with arguments as the `-c` value. For example, `-c ql -doc` uses the qBittorrent leech command with the `-doc` (upload as document) flag.
+</Tip>
+
+Without a `-c` command, the bot only posts the item's name, link, and size to `RSS_CHAT` without starting a download.
+
+---
+
+## Database requirement
+
+<Warning>
+  Without `DATABASE_URL` configured, any feed items that arrive while the bot is offline will be missed permanently. The bot has no way to know which items it has already processed without a database to persist that state. Configure a MongoDB `DATABASE_URL` to ensure feed history survives restarts.
+</Warning>
+
+With `DATABASE_URL` set, the bot stores feed state (last seen link, last seen title, subscription data) in MongoDB. On restart, it resumes from where it left off.

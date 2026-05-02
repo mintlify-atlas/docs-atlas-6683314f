@@ -1,0 +1,93 @@
+---
+title: "Mirror-Leech Telegram Bot: Overview and Key Features"
+description: "MLTB is a Telegram bot for mirroring and leeching files from torrents, NZB, direct links, yt-dlp, and JDownloader to Google Drive, Telegram, or rclone clouds."
+---
+
+Mirror-Leech Telegram Bot (MLTB) is an open-source Telegram bot built with asynchronous Python. Based on [python-aria-mirror-bot](https://github.com/lzzy12/python-aria-mirror-bot) and substantially extended, it is designed to efficiently mirror or leech files from the internet to various destinations including Google Drive, Telegram, or any rclone-supported cloud storage. It supports multiple download engines, queue management, archive handling, RSS automation, and a rich set of per-user and per-task options.
+
+## Download sources
+
+MLTB can fetch content from a wide range of sources. Each source is handled by a dedicated engine with its own set of features.
+
+<CardGroup cols={2}>
+  <Card title="Torrents" icon="magnet">
+    Download via **qBittorrent** or **Aria2c** with file selection before and during download, seeding to a specific ratio/time, and configurable global options from bot settings.
+  </Card>
+  <Card title="Direct links" icon="link">
+    Mirror from HTTP/HTTPS direct links. Supports authentication per link, netrc, and a large set of direct link generators including mediafire, pixeldrain, gofile, terabox, and more.
+  </Card>
+  <Card title="NZB / Usenet" icon="server">
+    Download via **SABnzbd** with file selection, external web interface access, and configurable usenet server settings including SSL and multi-server support.
+  </Card>
+  <Card title="Telegram files" icon="paper-plane">
+    Download restricted documents and media from private, public, and super links. Supports bot and premium user sessions, split uploads, and media groups.
+  </Card>
+  <Card title="Google Drive" icon="hard-drive">
+    Download, clone, count, and search files in Google Drive and Team Drives. Supports service accounts, random SA per task, and recursive search.
+  </Card>
+  <Card title="yt-dlp" icon="video">
+    Mirror and leech from YouTube and all yt-dlp-supported sites. Quality selection buttons, cookies, netrc, thumbnail embedding, and all supported audio formats.
+  </Card>
+  <Card title="JDownloader" icon="download">
+    Queue downloads through JDownloader with DLC file support, remote access via web interface or mobile apps, and file/variant selection before download starts.
+  </Card>
+  <Card title="gallery-dl" icon="images">
+    Mirror and leech from gallery-dl supported image and gallery sites. Supports custom options, cookies, and config files globally, per user, and per task.
+  </Card>
+</CardGroup>
+
+## Upload destinations
+
+After downloading, MLTB can send files to the following destinations.
+
+<CardGroup cols={3}>
+  <Card title="Google Drive" icon="hard-drive">
+    Upload to any folder or Team Drive using google-api-python-client or rclone. Supports service accounts, stop-duplicates, and custom upload destinations per task.
+  </Card>
+  <Card title="Telegram" icon="paper-plane">
+    Leech files directly to Telegram as documents or media. Configurable split size, thumbnails, filename prefix, dump chat, media groups, and bot or user session upload.
+  </Card>
+  <Card title="Rclone clouds" icon="cloud">
+    Upload to any of the 70+ rclone-supported cloud providers. Server-side transfers, configurable flags, per-user rclone configs, and rclone serve for index access.
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Archive handling" icon="file-zipper">
+    Extract splits with or without password. Zip files and folders with optional password and split support. Uses the 7z package for all supported archive types.
+  </Card>
+  <Card title="Queue system" icon="list-ol">
+    Configurable parallel task limits for downloads and uploads via `QUEUE_ALL`, `QUEUE_DOWNLOAD`, and `QUEUE_UPLOAD`. Force-start tasks from queue at any time.
+  </Card>
+  <Card title="RSS automation" icon="rss">
+    Auto-download new content from RSS feeds. Per-feed title filters, pause/resume, and sudo controls. Requires a database for persistence across restarts.
+  </Card>
+  <Card title="Torrent search" icon="magnifying-glass">
+    Search for torrents via the Torrent Search API or qBittorrent search engine plugins. Configurable plugin list and per-site result limits.
+  </Card>
+  <Card title="Status tracking" icon="chart-line">
+    Real-time download/upload/extract/archive/seed/clone status with paginated multi-task views, per-user status, and configurable update intervals.
+  </Card>
+  <Card title="MongoDB integration" icon="database">
+    Store bot settings, user settings, RSS data, incomplete task messages, and JDownloader config. Settings edited in the database take effect without redeploying.
+  </Card>
+</CardGroup>
+
+## System requirements
+
+- **Docker** — the bot runs inside a Docker container. Install from the [official Docker docs](https://docs.docker.com/engine/install/).
+- **Python 3** — required on the host only if running setup scripts (`pip3 install -r requirements-cli.txt`).
+- **Supported architectures** — Docker images are available for `linux/amd64`, `linux/arm64/v8`, and `linux/arm/v7`.
+- **MongoDB** (optional) — required for persisting settings, RSS feeds, and incomplete task recovery. A free Atlas cluster is sufficient.
+
+<Note>
+  Join the official [Telegram channel](https://t.me/mltb_official_channel) for release announcements and the [support group](https://t.me/mltb_official_support) for community help.
+</Note>
+
+## Next step
+
+<Card title="Get started" icon="rocket" href="/quickstart">
+  Follow the quickstart guide to clone the repo, configure your bot, and run it with Docker in a few minutes.
+</Card>

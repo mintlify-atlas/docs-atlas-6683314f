@@ -1,0 +1,147 @@
+---
+title: "FFmpeg Post-Processing and Filename Substitution Rules"
+description: "Run FFmpeg commands automatically after downloads and rename files before upload using pattern-based name substitution rules in MLTB."
+---
+
+MLTB provides two complementary post-processing features: `FFMPEG_CMDS` lets you define sets of FFmpeg commands that run on downloaded files before they are uploaded, and `NAME_SUBSTITUTE` lets you rename files by replacing words, characters, or patterns with new values. Both can be configured globally in `config.py` and, for FFmpeg variables, customized per user through the user settings menu.
+
+---
+
+## FFMPEG_CMDS
+
+`FFMPEG_CMDS` is a dictionary where each key is a label and each value is a list of FFmpeg command strings. Do not include `ffmpeg` at the beginning of any command — start directly with the arguments.
+
+```python
+FFMPEG_CMDS = {
+    "subtitle": [
+        "-i mltb.mkv -c copy -c:s srt mltb.mkv",
+        "-i mltb.video -c copy -c:s srt mltb"
+    ],
+    "convert": [
+        "-i mltb.m4a -c:a libmp3lame -q:a 2 mltb.mp3",
+        "-i mltb.audio -c:a libmp3lame -q:a 2 mltb.mp3"
+    ],
+    "extract": [
+        "-i mltb -map 0:a -c copy mltb.mka -map 0:s -c copy mltb.srt"
+    ],
+    "metadata": [
+        "-i mltb.mkv -map 0 -map -0:v:1 -map -0:s -map 0:s:0 -map -0:v:m:attachment -c copy -metadata:s:v:0 title={title} -metadata:s:a:0 title={title} -metadata:s:a:1 title={title2} -metadata:s:a:2 title={title2} -c:s srt -metadata:s:s:0 title={title3} mltb -y -del"
+    ],
+    "watermark": [
+        "-i mltb -i tg://openmessage?user_id=5272663208&message_id=322801 -filter_complex 'overlay=W-w-10:H-h-10' -c:a copy mltb"
+    ]
+}
+```
+
+### How mltb.\* wildcards work
+
+The input and output file references in each command use a special `mltb.*` notation to target files by type or extension.
+
+| Reference | Matches |
+|---|---|
+| `mltb.mkv` | Only `.mkv` files |
+| `mltb.mp3` | Only `.mp3` files |
+| `mltb.m4a` | Only `.m4a` files |
+| `mltb.video` | All video files (any video extension) |
+| `mltb.audio` | All audio files (any audio extension) |
+| `mltb` | All files (output only: preserves the original extension) |
+
+**Examples from the config above:**
+
+- `subtitle` command 1: input is `mltb.mkv` (only MKV files), output is `mltb.mkv` (output is also MKV).
+- `subtitle` command 2: input is `mltb.video` (all videos), output is `mltb` (output keeps the input file's extension).
+- `convert` command 1: input is `mltb.m4a` (only M4A files), output is `mltb.mp3` (output is always MP3).
+- `convert` command 2: input is `mltb.audio` (all audio files), output is `mltb.mp3` (always converts to MP3).
+
+### The -del flag
+
+Add `-del` anywhere in a command string to instruct the bot to delete the original input file after the FFmpeg command completes successfully.
+
+```python
+"-i mltb.mkv ... mltb -y -del"
+```
+
+<Warning>
+  `-del` is applied per command, not per command list. Only add it to commands where you are certain you no longer need the original file after processing.
+</Warning>
+
+### Selecting a command list with -ff
+
+To run one of your named command lists on a task, add the `-ff` flag followed by the list key:
+
+```
+/mirror https://example.com/file.mkv -ff subtitle
+```
+
+This runs every command in the `subtitle` list against the downloaded files before upload.
+
+---
+
+## FFmpeg variables
+
+Commands can reference named variables using curly-brace placeholders. These are replaced at runtime with values you configure.
+
+```
+-metadata:s:v:0 title={title} -metadata:s:a:0 title={title} -metadata:s:s:0 title={title3}
+```
+
+Supported variable names: `{title}`, `{title2}`, `{title3}`, and so on.
+
+### Setting FFmpeg variables in user settings
+
+Open the **User Settings** menu (`/us`) to set your personal values for `{title}`, `{title2}`, etc. These values are stored per user and substituted into any FFmpeg command that references them.
+
+---
+
+## NAME_SUBSTITUTE
+
+`NAME_SUBSTITUTE` lets you rename files before they are uploaded by specifying replacement rules. Each rule uses the format:
+
+```
+word/replacement/flags
+```
+
+Separate multiple rules with a space. To remove a word without replacing it, omit the replacement:
+
+```
+word//
+```
+
+<Info>
+  Before any special regex character, you must add a backslash `\`. The characters that require escaping are: `\ ^ $ . | ? * + ( ) [ ] { } -`
+</Info>
+
+### Flags
+
+| Flag | Meaning |
+|---|---|
+| `s` | Case-sensitive matching |
+| *(none)* | Case-insensitive matching (default) |
+
+### Examples
+
+```python
+NAME_SUBSTITUTE = r"script/code/s mirror/leech tea/ /s clone cpu/ \[mltb\]/mltb \\text\\/text/s"
+```
+
+| Rule | Effect |
+|---|---|
+| `script/code/s` | Replaces `script` with `code` (case-sensitive) |
+| `mirror/leech` | Replaces `mirror` with `leech` (case-insensitive) |
+| `tea/ /s` | Replaces `tea` with a space (case-sensitive) |
+| `clone` | Removes `clone` entirely |
+| `cpu/ ` | Replaces `cpu` with a space |
+| `\[mltb\]/mltb` | Replaces `[mltb]` with `mltb` (brackets are escaped) |
+| `\\text\\/text/s` | Replaces `\text\` with `text` (backslashes are escaped) |
+
+<Tip>
+  Rules are applied in order from left to right. If a later rule matches text introduced by an earlier substitution, it will also be replaced.
+</Tip>
+
+### Using NAME_SUBSTITUTE in config.py
+
+```python
+NAME_SUBSTITUTE = r"script/code/s mirror/leech \[mltb\]/mltb"
+```
+
+The raw string prefix `r` is recommended to avoid Python interpreting the backslashes before they reach the substitution engine.
